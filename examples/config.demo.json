@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 4,
+  "defaultTarget": "Ask",
+  "rules": [
+    {
+      "domain": "example.com",
+      "target": "Personal",
+      "scope": "Exact"
+    },
+    {
+      "domain": "work.example.org",
+      "target": "Work",
+      "scope": "Subdomains"
+    },
+    {
+      "domain": "client.example.net",
+      "target": "client-0123456789abcdef0123456789abcdef",
+      "scope": "Exact"
+    }
+  ],
+  "profiles": [
+    {
+      "id": "Personal",
+      "name": "Personal",
+      "color": "#375C41",
+      "archived": false,
+      "locked": true
+    },
+    {
+      "id": "Work",
+      "name": "Work",
+      "color": "#005C96",
+      "archived": false,
+      "locked": false,
+      "dataDirectory": "Chrome-Work"
+    },
+    {
+      "id": "client-0123456789abcdef0123456789abcdef",
+      "name": "Demo client",
+      "color": "#A6192D",
+      "archived": false,
+      "locked": false,
+      "dataDirectory": "Chrome-DemoClient"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+<Project>
+  <!-- Shared settings for all .NET 10 projects. See CONTRIBUTING.md. -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <!-- Restore always includes the shipping runtime, so build and publish -r win-x64 produce the same lock files. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+
+    <!-- SemVer (docs/RELEASING.md). VersionSuffix: dev, alpha.N, beta.N, rc.N (N 1..99) or empty for a stable release. -->
+    <VersionPrefix>0.8.0</VersionPrefix>
+    <VersionSuffix>alpha.1</VersionSuffix>
+    <!-- Public product name (ShiftGate, 26.11.2026). Internal names (namespaces, ChromeURLRouter.exe, ProgID, data
+         folder, mutexes, DPAPI entropy, registry keys) stay: legacy compatibility contract, ROADMAP post-release. -->
+    <Product>ShiftGate</Product>
+    <Company>Anatolii Timofieiev</Company>
+    <Copyright>© 2026 Anatolii Timofieiev</Copyright>
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <!-- Numeric versions from SemVer. Windows Installer compares only major.minor.build, so the prerelease stage is
+       encoded in the third field: build = PATCH * 1000 + STAGE + N with STAGE dev 0, alpha 100, beta 300, rc 500,
+       stable 900 (0.8.0-alpha.1 = 0.8.101, 0.8.0 = 0.8.900). FileVersion = that + ".0"; AssemblyVersion stays
+       MAJOR.MINOR.0.0. tools/Build-Msi.ps1 computes the MSI version the same way and refuses any mismatch. -->
+  <PropertyGroup>
+    <ShiftGateStage>$([System.Text.RegularExpressions.Regex]::Replace('$(VersionSuffix)', '\..*$', ''))</ShiftGateStage>
+    <ShiftGateStageNumber>$([System.Text.RegularExpressions.Regex]::Replace('$(VersionSuffix)', '^[^.]*\.?', ''))</ShiftGateStageNumber>
+    <ShiftGateStageNumber Condition="'$(ShiftGateStageNumber)' == ''">0</ShiftGateStageNumber>
+    <ShiftGateStageBase Condition="'$(VersionSuffix)' == ''">900</ShiftGateStageBase>
+    <ShiftGateStageBase Condition="'$(VersionSuffix)' == 'dev'">0</ShiftGateStageBase>
+    <ShiftGateStageBase Condition="'$(ShiftGateStage)' == 'alpha'">100</ShiftGateStageBase>
+    <ShiftGateStageBase Condition="'$(ShiftGateStage)' == 'beta'">300</ShiftGateStageBase>
+    <ShiftGateStageBase Condition="'$(ShiftGateStage)' == 'rc'">500</ShiftGateStageBase>
+    <ShiftGateVersionValid>false</ShiftGateVersionValid>
+    <ShiftGateVersionValid Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(VersionPrefix)|$(VersionSuffix)', '^(0|[1-9][0-9]?)\.(0|[1-9][0-9]?)\.([0-9]|[1-5][0-9]|6[0-4])\|((alpha|beta|rc)\.[1-9][0-9]?|dev|)$'))">true</ShiftGateVersionValid>
+    <ShiftGateMsiBuild Condition="'$(ShiftGateVersionValid)' == 'true'">$([MSBuild]::Add($([MSBuild]::Multiply($([System.Version]::Parse('$(VersionPrefix)').Build), 1000)), $([MSBuild]::Add($(ShiftGateStageBase), $(ShiftGateStageNumber)))))</ShiftGateMsiBuild>
+    <AssemblyVersion Condition="'$(ShiftGateVersionValid)' == 'true'">$([System.Version]::Parse('$(VersionPrefix)').Major).$([System.Version]::Parse('$(VersionPrefix)').Minor).0.0</AssemblyVersion>
+    <FileVersion Condition="'$(ShiftGateVersionValid)' == 'true'">$([System.Version]::Parse('$(VersionPrefix)').Major).$([System.Version]::Parse('$(VersionPrefix)').Minor).$(ShiftGateMsiBuild).0</FileVersion>
+  </PropertyGroup>
+
+  <!-- Fail closed: a version outside the scheme (patch above 64, prerelease number above 99, unknown stage) would break
+       the MSI ordering. -->
+  <Target Name="ShiftGateCheckVersion" BeforeTargets="BeforeBuild;Restore">
+    <Error Condition="'$(ShiftGateVersionValid)' != 'true'"
+           Text="Version '$(VersionPrefix)-$(VersionSuffix)' is outside the ShiftGate scheme: MAJOR and MINOR 0..99, PATCH 0..64, suffix dev, alpha.N, beta.N, rc.N (N 1..99) or none." />
+  </Target>
+</Project>

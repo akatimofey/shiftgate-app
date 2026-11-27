@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Installer UI (v0.7 MSI, step M5, docs/installation.md). Standard WiX dialogs only (UI extension), in the order of
+  WixUI_Minimal without its license page: Welcome, Ready, Progress, and for an installed product Maintenance
+  (Repair or Remove; Change stays disabled by ARPNOMODIFY), Ready, Progress. No folder page, no features, no license.
+  The one dialog of our own, RouterExitDlg, replaces ExitDialog because ExitDialog shows its optional text and check
+  box only on a first installation (NOT Installed), and uninstall needs both.
+
+  What the UI never does: it runs no program, changes no file, registry value or setting. Everything below is shown
+  only in the full UI (msiexec /i, double click, Windows Settings when it starts the maintenance UI or msiexec /x
+  with full UI). Basic UI (/qb) and silent mode (/qn) never run the InstallUISequence, so they show none of it and
+  never open Windows Settings; the removal of the old version inside a major upgrade runs without any UI as well.
+  The checks of InstallExecuteSequence (self-test, legacy-check, init-config) do not depend on this UI.
+
+  Default browser on removal: the current user's choice for HTTP and HTTPS is read separately from UserChoice and
+  UserChoiceLatest (AppSearch, read only). The official IApplicationAssociationRegistration::QueryCurrentDefault
+  would need a custom action DLL of our own, which this package deliberately does not have; reading the registry
+  values it is based on is the standard WiX means. Conservative: any of the values naming the ProgID warns;
+  no readable value for a protocol gives a neutral note; UserChoice is never written. Removal is never blocked.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!-- Modes of the final dialog. ACTION is INSTALL for msiexec /i and /x, ADMIN for an administrative image. -->
+  <?define InstallMode = ACTION = "INSTALL" AND NOT Installed AND NOT WIX_UPGRADE_DETECTED ?>
+  <?define UpgradeMode = ACTION = "INSTALL" AND NOT Installed AND WIX_UPGRADE_DETECTED ?>
+  <?define RemoveMode = Installed AND (WixUI_InstallMode = "Remove" OR REMOVE~="ALL") ?>
+  <?define RepairMode = Installed AND NOT (WixUI_InstallMode = "Remove" OR REMOVE~="ALL") ?>
+  <?define OfferDefaultApps = (ACTION = "INSTALL" AND NOT Installed AND NOT WIX_UPGRADE_DETECTED) OR (Installed AND (WixUI_InstallMode = "Remove" OR REMOVE~="ALL") AND (ROUTER_DEFAULT_HTTP OR ROUTER_DEFAULT_HTTPS OR ROUTER_DEFAULT_UNKNOWN)) ?>
+  <Fragment>
+    <WixVariable Id="WixUIBannerBmp" Value="$(var.BannerBmp)" />
+    <WixVariable Id="WixUIDialogBmp" Value="$(var.DialogBmp)" />
+
+    <Property Id="ROUTER_HTTP_CHOICE">
+      <RegistrySearch Id="RouterHttpUserChoice" Root="HKCU" Key="Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoice" Name="ProgId" Type="raw" />
+    </Property>
+    <Property Id="ROUTER_HTTP_LATEST">
+      <RegistrySearch Id="RouterHttpUserChoiceLatest" Root="HKCU" Key="Software\Microsoft\Windows\Shell\Associations\UrlAssociations\http\UserChoiceLatest" Name="ProgId" Type="raw" />
+    </Property>
+    <Property Id="ROUTER_HTTPS_CHOICE">
+      <RegistrySearch Id="RouterHttpsUserChoice" Root="HKCU" Key="Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice" Name="ProgId" Type="raw" />
+    </Property>
+    <Property Id="ROUTER_HTTPS_LATEST">
+      <RegistrySearch Id="RouterHttpsUserChoiceLatest" Root="HKCU" Key="Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoiceLatest" Name="ProgId" Type="raw" />
+    </Property>
+
+    <SetProperty Action="RouterDetectHttp" Id="ROUTER_DEFAULT_HTTP" Value="1" After="AppSearch" Sequence="ui"
+                 Condition="ROUTER_HTTP_CHOICE = &quot;ChromeURLRouter.Url&quot; OR ROUTER_HTTP_LATEST = &quot;ChromeURLRouter.Url&quot;" />
+    <SetProperty Action="RouterDetectHttps" Id="ROUTER_DEFAULT_HTTPS" Value="1" After="RouterDetectHttp" Sequence="ui"
+                 Condition="ROUTER_HTTPS_CHOICE = &quot;ChromeURLRouter.Url&quot; OR ROUTER_HTTPS_LATEST = &quot;ChromeURLRouter.Url&quot;" />
+    <SetProperty Action="RouterDetectUnknown" Id="ROUTER_DEFAULT_UNKNOWN" Value="1" After="RouterDetectHttps" Sequence="ui"
+                 Condition="NOT ROUTER_DEFAULT_HTTP AND NOT ROUTER_DEFAULT_HTTPS AND ((NOT ROUTER_HTTP_CHOICE AND NOT ROUTER_HTTP_LATEST) OR (NOT ROUTER_HTTPS_CHOICE AND NOT ROUTER_HTTPS_LATEST))" />
+
+    <!-- Opens Windows Settings, Default Apps, only when the user ticks the box and clicks Finish. -->
+    <Property Id="WixShellExecTarget" Value="ms-settings:defaultapps" />
+    <CustomAction Id="RouterOpenDefaultApps" BinaryRef="Wix4UtilCA_X64" DllEntry="WixShellExec" Impersonate="yes" Return="ignore" />
+
+    <UI Id="RouterUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8" />
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12" />
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes" />
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal" />
+
+      <DialogRef Id="ErrorDlg" />
+      <DialogRef Id="FatalError" />
+      <DialogRef Id="FilesInUse" />
+      <DialogRef Id="MsiRMFilesInUse" />
+      <DialogRef Id="PrepareDlg" />
+      <DialogRef Id="ProgressDlg" />
+      <DialogRef Id="ResumeDlg" />
+      <DialogRef Id="UserExit" />
+      <DialogRef Id="WelcomeDlg" />
+      <DialogRef Id="MaintenanceWelcomeDlg" />
+      <DialogRef Id="MaintenanceTypeDlg" />
+      <DialogRef Id="VerifyReadyDlg" />
+
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="1" Condition="NOT Installed OR PATCH" />
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2" Condition="Installed AND NOT PATCH" />
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg" />
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg" />
+
+      <!-- Layout of the standard ExitDialog (370 x 270 dialog units, background WixUI_Bmp_Dialog). Texts are static
+           controls shown by condition: the conditions are evaluated when the dialog appears, after the wizard pages
+           (the Remove and Repair buttons set WixUI_InstallMode; msiexec /x sets REMOVE), so no custom action has to
+           run at a particular point of the UI sequence. [LocalAppDataFolder] is the current user's folder. -->
+      <Dialog Id="RouterExitDlg" Width="370" Height="270" Title="!(loc.ExitDialog_Title)">
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17" Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)">
+          <Publish Event="DoAction" Value="RouterOpenDefaultApps" Order="1" Condition="($(var.OfferDefaultApps)) AND ROUTER_OPEN_DEFAULTAPPS = &quot;1&quot;" />
+          <Publish Event="EndDialog" Value="Return" Order="999" />
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUICancel)" />
+        <Control Id="Bitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="234" TabSkip="no" Text="WixUI_Bmp_Dialog" />
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17" Disabled="yes" Text="!(loc.WixUIBack)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+
+        <Control Id="InstallTitle" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Hidden="yes" ShowCondition="$(var.InstallMode)"
+                 Text="{\WixUI_Font_Bigger}ShiftGate is installed" />
+        <Control Id="InstallText" Type="Text" X="135" Y="62" Width="220" Height="70" Transparent="yes" NoPrefix="yes" Hidden="yes" ShowCondition="$(var.InstallMode)"
+                 Text="To open links with ShiftGate, choose it as the default app for HTTP and HTTPS in Windows Settings, Default Apps. Setup does not change your default browser." />
+        <Control Id="UpgradeTitle" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Hidden="yes" ShowCondition="$(var.UpgradeMode)"
+                 Text="{\WixUI_Font_Bigger}ShiftGate is updated" />
+        <Control Id="UpgradeText" Type="Text" X="135" Y="62" Width="220" Height="70" Transparent="yes" NoPrefix="yes" Hidden="yes" ShowCondition="$(var.UpgradeMode)"
+                 Text="Your configuration, routing rules, Link History and browser environments were kept. The default browser was not changed." />
+        <Control Id="RepairTitle" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Hidden="yes" ShowCondition="$(var.RepairMode)"
+                 Text="{\WixUI_Font_Bigger}ShiftGate is repaired" />
+        <Control Id="RepairText" Type="Text" X="135" Y="62" Width="220" Height="70" Transparent="yes" NoPrefix="yes" Hidden="yes" ShowCondition="$(var.RepairMode)"
+                 Text="Program files, the HTTP and HTTPS registration and the Start menu shortcut were restored. Your configuration and data were not changed." />
+        <Control Id="RemoveTitle" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Hidden="yes" ShowCondition="$(var.RemoveMode)"
+                 Text="{\WixUI_Font_Bigger}ShiftGate is removed" />
+        <Control Id="RemoveText" Type="Text" X="135" Y="62" Width="220" Height="70" Transparent="yes" NoPrefix="yes" Hidden="yes" ShowCondition="$(var.RemoveMode)"
+                 Text="Your configuration, Link History, icons and browser environments were kept in [LocalAppDataFolder]ChromeURLRouter. Chrome profiles were not changed. They are used again if you install ShiftGate later." />
+        <Control Id="AdminTitle" Type="Text" X="135" Y="20" Width="220" Height="40" Transparent="yes" NoPrefix="yes" Hidden="yes" ShowCondition="ACTION = &quot;ADMIN&quot;"
+                 Text="{\WixUI_Font_Bigger}ShiftGate Setup is complete" />
+
+        <Control Id="WarnBoth" Type="Text" X="135" Y="134" Width="220" Height="54" Transparent="yes" NoPrefix="yes" Hidden="yes"
+                 ShowCondition="($(var.RemoveMode)) AND ROUTER_DEFAULT_HTTP AND ROUTER_DEFAULT_HTTPS"
+                 Text="ShiftGate was the default app for HTTP and HTTPS links. Choose another browser in Default Apps; until then Windows asks which app to use." />
+        <Control Id="WarnHttp" Type="Text" X="135" Y="134" Width="220" Height="54" Transparent="yes" NoPrefix="yes" Hidden="yes"
+                 ShowCondition="($(var.RemoveMode)) AND ROUTER_DEFAULT_HTTP AND NOT ROUTER_DEFAULT_HTTPS"
+                 Text="ShiftGate was the default app for HTTP links. Choose another browser in Default Apps; until then Windows asks which app to use." />
+        <Control Id="WarnHttps" Type="Text" X="135" Y="134" Width="220" Height="54" Transparent="yes" NoPrefix="yes" Hidden="yes"
+                 ShowCondition="($(var.RemoveMode)) AND NOT ROUTER_DEFAULT_HTTP AND ROUTER_DEFAULT_HTTPS"
+                 Text="ShiftGate was the default app for HTTPS links. Choose another browser in Default Apps; until then Windows asks which app to use." />
+        <Control Id="WarnUnknown" Type="Text" X="135" Y="134" Width="220" Height="54" Transparent="yes" NoPrefix="yes" Hidden="yes"
+                 ShowCondition="($(var.RemoveMode)) AND ROUTER_DEFAULT_UNKNOWN"
+                 Text="Setup could not confirm which app opens HTTP and HTTPS links. If it was ShiftGate, choose another browser in Default Apps." />
+
+        <Control Id="DefaultApps" Type="CheckBox" X="135" Y="196" Width="220" Height="17" Hidden="yes" Property="ROUTER_OPEN_DEFAULTAPPS" CheckBoxValue="1"
+                 Text="Open Default Apps in Windows Settings" ShowCondition="$(var.OfferDefaultApps)" />
+      </Dialog>
+
+      <InstallUISequence>
+        <Show Dialog="RouterExitDlg" OnExit="success" />
+      </InstallUISequence>
+      <!-- ICE20: like ExitDialog, also for an administrative image (msiexec /a); no text of ours is set there. -->
+      <AdminUISequence>
+        <Show Dialog="RouterExitDlg" OnExit="success" />
+      </AdminUISequence>
+    </UI>
+
+    <UIRef Id="WixUI_Common" />
+  </Fragment>
+</Wix>

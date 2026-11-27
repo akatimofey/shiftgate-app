@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>ChromeUrlRouter.Windows.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Router.Windows\Router.Windows.csproj" />
+    <ProjectReference Include="..\Router.TestHelpers.ArgvEcho\Router.TestHelpers.ArgvEcho.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Compile Include="..\ProcessTestRunner.cs" Link="ProcessTestRunner.cs" />
+  </ItemGroup>
+</Project>

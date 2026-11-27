@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to ShiftGate are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/) ([docs/RELEASING.md](docs/RELEASING.md)).
+
+## [Unreleased]
+
+## [0.8.0-alpha.1] - unreleased
+
+First public pre-release (MSI ProductVersion 0.8.101).
+
+### Added
+- Domain-based routing of external HTTP/HTTPS links to separate Google Chrome environments (exact and subdomain rules, longest match wins).
+- Chooser for links without a rule, with lookalike-domain warnings and "always open here" rules.
+- Microsoft Safe Links support: the inner address selects the environment, Chrome receives the original link.
+- Settings: routing rules with route tester, browser profiles as separate Chrome environments (create, colour, lock, archive), Windows integration (shortcuts with the real taskbar identity, icons), Link History, General, About.
+- Optional, encrypted Link History (off by default) with retention and "Remove sensitive URL data". History files are validated before use; files that cannot be read are never deleted or rewritten automatically, the History page lists them and when new links are not being saved, and Clear history deletes them. The History page reads each history file once for both the list and this check.
+- Safe Links wrappers with an ambiguous destination (several, empty or malformed `url` parameters) always show the chooser.
+- English and Ukrainian, light and dark themes.
+- Per-user MSI with upgrade, repair, uninstall and rollback; default browser is chosen by the user in Windows Settings. `LICENSE.txt` and `THIRD_PARTY_NOTICES.txt` are installed with the app; each MSI comes with `SHA256SUMS.txt` and an SPDX SBOM.
+
+### Notes
+- Configuration schema 4 is the only format read. A profile other than Personal and the generated client profiles must name its own Chrome folder (`dataDirectory`); see [docs/configuration.md](docs/configuration.md#files).
+- Internal builds before this release used versions 0.7.x; the MSI upgrades them. Their configuration may need the adaptation described in the release notes before it is accepted.
+- Internal identifiers (`ChromeURLRouter.exe`, `%LOCALAPPDATA%\ChromeURLRouter`, ProgID `ChromeURLRouter.Url`) are kept from the project's former name for compatibility.
+
+[Unreleased]: https://github.com/OWNER/REPOSITORY/compare/v0.8.0-alpha.1...HEAD
+[0.8.0-alpha.1]: https://github.com/OWNER/REPOSITORY/releases/tag/v0.8.0-alpha.1

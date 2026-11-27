@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Overrides of standard WiX UI texts (M5, wording M6). FatalError is shown in the full UI when the installation,
+  repair or removal fails, for example when legacy-check refuses (an older Chrome URL Router or ShiftGate uses its own config.json
+  next to its EXE). The text is neutral: it does not promise what rollback achieved; it says how to get the reason
+  from the MSI log. English only in v0.7 (docs/installation.md, M5).
+-->
+<WixLocalization Culture="en-US" xmlns="http://wixtoolset.org/schemas/v4/wxl">
+  <String Id="FatalErrorDescription1" Value="Setup did not complete because of an error." />
+  <String Id="FatalErrorDescription2" Value="To find the reason, run Setup again with a log: msiexec /i &quot;ShiftGate-&lt;version&gt;-x64.msi&quot; /l*v &quot;%TEMP%\ShiftGate.log&quot;, then search the log for legacy-check, package-self-test, init-config or the first error." />
+</WixLocalization>

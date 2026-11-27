@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Runs the built ChromeURLRouter.exe (src/Router.Desktop build output) in a private temp copy, headless modes only:
+    no UI, no Chrome launch. Build the solution first; the Desktop project is not referenced (different TFM).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>ChromeUrlRouter.Integration.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Router.Windows\Router.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Compile Include="..\ProcessTestRunner.cs" Link="ProcessTestRunner.cs" />
+  </ItemGroup>
+</Project>

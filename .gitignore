@@ -1,0 +1,23 @@
+# Build output and IDE files
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+*.suo
+artifacts/
+TestResults/
+*.log
+
+# Signing material and local secrets never belong in the repository
+*.pfx
+*.p12
+*.snk
+.env
+
+# Local runtime data: never commit real configuration, settings or Link History
+config.json
+settings.json
+windows-integration.json
+**/history/*/*.dat
+**/history/*/*.dat.*

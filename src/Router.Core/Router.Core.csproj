@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Domain logic only: no Windows API, no UI, no process launch, no file system side effects. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>ChromeUrlRouter.Core</RootNamespace>
+    <!-- D12: the shipping EXE is Native AOT; analyzers turn trim/AOT issues into build errors. -->
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Router.Core.Tests" />
+  </ItemGroup>
+</Project>

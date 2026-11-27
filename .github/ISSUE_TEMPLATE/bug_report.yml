@@ -1,0 +1,57 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Privacy first.** Use synthetic links such as `https://docs.example.com/`. Do not paste real links (they can contain sign-in tokens), your config.json, Link History, Chrome profile data or screenshots of real sites or accounts. Security issues: use private reporting (SECURITY.md), not this form.
+  - type: input
+    id: version
+    attributes:
+      label: ShiftGate version
+      description: Settings → About (for example 0.8.0-alpha.1+abcdef12)
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version and edition
+      placeholder: Windows 11 Pro 25H2
+    validations:
+      required: true
+  - type: input
+    id: chrome
+    attributes:
+      label: Google Chrome version and install type
+      placeholder: 142.0.x, per-machine or per-user
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Routing, Chooser, Settings, Environments and shortcuts, Link History, Installer, Localization, Other]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce (synthetic data only)
+      placeholder: |
+        1. Rule: docs.example.com → Client A (Exact)
+        2. Open https://docs.example.com/page from Outlook
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behaviour
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I removed real links, account names and other private data from this report.
+          required: true

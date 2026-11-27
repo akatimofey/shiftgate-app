@@ -1,0 +1,3 @@
+# Store every file byte-for-byte (no line ending conversion): sources use LF, a few generated files (NuGet lock
+# files) use CRLF, and both must stay as they are. Editors follow .editorconfig for new files.
+* -text

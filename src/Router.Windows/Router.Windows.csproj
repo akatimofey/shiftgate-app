@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Windows integration: Chrome lookup and launch, config store, registry/shell. No UI. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>ChromeUrlRouter.Windows</RootNamespace>
+    <!-- D12: the shipping EXE is Native AOT; analyzers turn trim/AOT issues into build errors. -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- Source-generated COM (GeneratedComInterface) and LibraryImport for the Windows Shell; needed for AOT. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Router.Core\Router.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Router.Windows.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,34 @@
+<Project Sdk="WixToolset.Sdk">
+  <!--
+    ShiftGate MSI (formerly Chrome URL Router; v0.7, docs/installation.md). Build with tools/Build-Msi.ps1: it publishes the app (Native AOT),
+    stages it without PDBs and user data, generates AppFiles.wxs and passes the properties below.
+    WiX 7 terms (OSMF EULA, ID wix7) are accepted per build by whoever runs it: tools/Build-Msi.ps1 -AcceptWixEula
+    passes AcceptEula=wix7. Nothing here accepts them on anyone's behalf (see CONTRIBUTING.md).
+  -->
+  <PropertyGroup>
+    <OutputType>Package</OutputType>
+    <OutputName>ShiftGate</OutputName>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <!-- English only in v0.7 (M5): texts of the standard dialogs plus the overrides in Strings.en-US.wxl. -->
+    <Cultures>en-US</Cultures>
+    <!-- ICE validation runs in tools/Build-Msi.ps1 after the File.Language fix-up described there, with every ICE
+         except ICE91: ICE91 warns that per-user folders do not follow ALLUSERS, but this package refuses per-machine
+         installation (launch condition in Package.wxs), so the case it warns about cannot happen. -->
+    <SuppressValidation>true</SuppressValidation>
+    <DefineConstants>ProductVersion=$(ProductVersion);ProductCode=$(ProductCode);AppIcon=$(MSBuildThisFileDirectory)..\src\Router.Desktop\Assets\AppIcon.ico;BannerBmp=$(BannerBmp);DialogBmp=$(DialogBmp)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(AppFilesWxs)" Condition="'$(AppFilesWxs)' != ''" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- WixQuietExec for the package self-test, legacy-check and init-config custom actions (M3, M4); WixShellExec
+         for the optional "Open Default Apps" check box of the final dialog (M5). -->
+    <PackageReference Include="WixToolset.Util.wixext" />
+    <!-- Standard WiX dialogs (M5): welcome, maintenance, progress, error, cancel; no license or folder page. -->
+    <PackageReference Include="WixToolset.UI.wixext" />
+  </ItemGroup>
+  <Target Name="RequireBuildMsiInputs" BeforeTargets="CoreCompile;Compile">
+    <Error Condition="'$(ProductVersion)' == '' or '$(ProductCode)' == '' or '$(AppFilesWxs)' == '' or '$(BannerBmp)' == '' or '$(DialogBmp)' == ''"
+           Text="Build the MSI with tools/Build-Msi.ps1 (ProductVersion, ProductCode, AppFilesWxs, BannerBmp and DialogBmp are required)." />
+  </Target>
+</Project>

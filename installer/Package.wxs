@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ShiftGate MSI (formerly Chrome URL Router; v0.7, docs/installation.md). Per-user, no administrator rights, offline, no services, no autostart.
+  The program goes to %LOCALAPPDATA%\Programs\Chrome URL Router (decision M-D2; folder name kept as a compatibility
+  identifier with the installed 0.7 versions, technical rebranding is post-release, ROADMAP). User data in
+  %LOCALAPPDATA%\ChromeURLRouter (config, settings, Link History, icons, backups) is never part of this package, so
+  install, upgrade, repair and uninstall neither copy nor remove it (decision M-D4, INSTALLER.md).
+  Every component keeps an HKCU registry value as its key path (per-user installation, ICE38) and removes its folder
+  on uninstall (ICE64).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="ShiftGate"
+           Manufacturer="Anatolii Timofieiev"
+           Version="$(var.ProductVersion)"
+           ProductCode="$(var.ProductCode)"
+           UpgradeCode="5CB3617A-1E14-4FEF-BE8C-4416C3805A02"
+           Scope="perUser"
+           Language="1033"
+           Compressed="yes">
+    <SummaryInformation Description="ShiftGate" />
+
+    <!-- The old version is removed inside the same transaction, after InstallInitialize: if anything fails later,
+         Windows Installer rolls back to the previous version with its files and registration. -->
+    <MajorUpgrade Schedule="afterInstallInitialize"
+                  DowngradeErrorMessage="A newer version of ShiftGate is already installed. To install this version, uninstall the newer one first." />
+
+    <!-- Current user only: a per-machine installation (ALLUSERS) would put the program into one profile only. -->
+    <Launch Condition="NOT ALLUSERS" Message="ShiftGate installs for the current user only. Run the installer without ALLUSERS." />
+
+    <!-- M6: an upgrade (or the takeover of a v0.3.1 or Deploy-Router registration) relies on Windows Installer
+         rollback to keep the previous installation when something fails: RemoveExistingProducts runs inside the
+         transaction. With rollback disabled (DISABLEROLLBACK, or the DisableRollback policy that sets
+         RollbackDisabled) a failure would leave neither version, so only a clean installation, repair and removal
+         are allowed then. ROUTER_PREVIOUS_HANDLER is the current user's ProgID command (read only). -->
+    <Property Id="ROUTER_PREVIOUS_HANDLER">
+      <RegistrySearch Id="RouterPreviousHandler" Root="HKCU" Key="Software\Classes\ChromeURLRouter.Url\shell\open\command" Type="raw" />
+    </Property>
+    <Launch Condition="Installed OR NOT (RollbackDisabled OR DISABLEROLLBACK) OR NOT (WIX_UPGRADE_DETECTED OR ROUTER_PREVIOUS_HANDLER)"
+            Message="Windows Installer rollback is disabled on this computer. ShiftGate does not replace an existing installation without rollback. Run Setup without DISABLEROLLBACK, or uninstall the current version first." />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon.ico" SourceFile="$(var.AppIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <!-- One feature, nothing to modify; repair stays available. -->
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- Standard WiX dialogs with the app icon, final dialog with the default browser note (M5, RouterUI.wxs). -->
+    <UIRef Id="RouterUI" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="LocalProgramsFolder" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Chrome URL Router" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <Feature Id="Main" Title="ShiftGate" AllowAbsent="no">
+      <ComponentRef Id="InstallFolders" />
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="Registration" />
+      <ComponentRef Id="SettingsShortcut" />
+    </Feature>
+
+    <Component Id="InstallFolders" Directory="INSTALLFOLDER">
+      <RegistryValue Root="HKCU" Key="Software\ChromeURLRouter\Installer" Name="InstallFolder" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+      <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+      <RemoveFolder Id="RemoveLocalProgramsFolder" Directory="LocalProgramsFolder" On="uninstall" />
+    </Component>
+
+    <!--
+      HTTP/HTTPS registration (M2): the same names and values as the v0.3.1 installer and tools/Deploy-Router.ps1
+      (LegacyInstallLayout is the contract; tools/Test-Msi.ps1 compares them). Only the EXE path differs. Registering
+      makes ShiftGate selectable in Windows Default Apps; UserChoice is never written, so the default browser
+      stays what the user chose.
+    -->
+    <Component Id="Registration" Directory="INSTALLFOLDER">
+      <RegistryKey Root="HKCU" Key="Software\Classes\ChromeURLRouter.Url">
+        <RegistryValue Type="string" Value="ShiftGate HTTP/HTTPS" />
+        <RegistryValue Name="URL Protocol" Type="string" Value="" />
+        <RegistryValue Key="DefaultIcon" Type="string" Value="&quot;[INSTALLFOLDER]ChromeURLRouter.exe&quot;,0" />
+        <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]ChromeURLRouter.exe&quot; &quot;%1&quot;" KeyPath="yes" />
+      </RegistryKey>
+      <RegistryKey Root="HKCU" Key="Software\Clients\StartMenuInternet\ChromeURLRouter">
+        <RegistryValue Type="string" Value="ShiftGate" />
+        <RegistryValue Key="DefaultIcon" Type="string" Value="&quot;[INSTALLFOLDER]ChromeURLRouter.exe&quot;,0" />
+        <RegistryValue Key="shell\open\command" Type="string" Value="&quot;[INSTALLFOLDER]ChromeURLRouter.exe&quot;" />
+        <RegistryValue Key="Capabilities" Name="ApplicationName" Type="string" Value="ShiftGate" />
+        <RegistryValue Key="Capabilities" Name="ApplicationDescription" Type="string" Value="Browser &amp; profile selector. Routes links to the right browser profile." />
+        <RegistryValue Key="Capabilities" Name="ApplicationIcon" Type="string" Value="&quot;[INSTALLFOLDER]ChromeURLRouter.exe&quot;,0" />
+        <RegistryValue Key="Capabilities\Startmenu" Name="StartMenuInternet" Type="string" Value="ChromeURLRouter" />
+        <RegistryValue Key="Capabilities\URLAssociations" Name="http" Type="string" Value="ChromeURLRouter.Url" />
+        <RegistryValue Key="Capabilities\URLAssociations" Name="https" Type="string" Value="ChromeURLRouter.Url" />
+      </RegistryKey>
+      <!-- The value NAME "Chrome URL Router" is an identifier (LegacyInstallLayout.RegisteredApplicationName), not shown by
+           Windows: Default Apps shows Capabilities\ApplicationName. Kept for compatibility. -->
+      <RegistryValue Root="HKCU" Key="Software\RegisteredApplications" Name="Chrome URL Router" Type="string" Value="Software\Clients\StartMenuInternet\ChromeURLRouter\Capabilities" />
+    </Component>
+
+    <!--
+      M3 and M4: three independent headless commands of the installed EXE, run by WixQuietExec (Util extension, native x64)
+      as deferred actions impersonating the installing user (no elevation; the package is per-user anyway).
+      1. After InstallFiles: the package-self-test switch checks this build without any user data (no file access,
+         no Chrome, no UI, no network; bounded by its own 30 s watchdog because WixQuietExec has no timeout).
+      2. Right after it (M4), still before shortcuts and registry are written: the legacy-check switch refuses to take
+         over a registered handler (v0.3.1, Deploy-Router) whose configuration differs from the one this installation
+         would use (a config.json beside the old EXE). Reads the ProgID command and checks for one file only.
+      3. Right before InstallFinalize: the init-config switch creates the minimal config.json and settings.json only
+         where nothing exists (atomic, never replaces anything; a folder at either path fails).
+      Return="check": a nonzero exit code fails the installation and Windows Installer rolls everything back.
+      All three run on clean install, major upgrade and repair (NOT REMOVE~="ALL"); never on uninstall, including the
+      removal of the old version inside a major upgrade (REMOVE=ALL there). Rollback runs no action of ours: a
+      config created by step 3 stays as user data (docs/installation.md, M3). A refused legacy-check leaves the previous
+      registration exactly as it was: nothing of the registry or shortcuts has been written yet, and rollback
+      restores the files and the removed old version anyway. The MSI log gets the command line
+      (EXE path and switch) and one status line, never paths of data, configuration content or URLs.
+    -->
+    <SetProperty Id="RouterPackageSelfTest" Value="&quot;[INSTALLFOLDER]ChromeURLRouter.exe&quot; --package-self-test"
+                 Before="RouterPackageSelfTest" Sequence="execute" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
+    <CustomAction Id="RouterPackageSelfTest" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="yes" Return="check" />
+    <SetProperty Id="RouterLegacyCheck" Value="&quot;[INSTALLFOLDER]ChromeURLRouter.exe&quot; --legacy-check"
+                 Before="RouterLegacyCheck" Sequence="execute" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
+    <CustomAction Id="RouterLegacyCheck" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="yes" Return="check" />
+    <SetProperty Id="RouterInitConfig" Value="&quot;[INSTALLFOLDER]ChromeURLRouter.exe&quot; --init-config"
+                 Before="RouterInitConfig" Sequence="execute" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
+    <CustomAction Id="RouterInitConfig" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec"
+                  Execute="deferred" Impersonate="yes" Return="check" />
+    <InstallExecuteSequence>
+      <Custom Action="RouterPackageSelfTest" After="InstallFiles" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
+      <Custom Action="RouterLegacyCheck" After="RouterPackageSelfTest" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
+      <Custom Action="RouterInitConfig" Before="InstallFinalize" Condition="NOT (REMOVE~=&quot;ALL&quot;)" />
+    </InstallExecuteSequence>
+
+    <!-- Start menu "ShiftGate" (opens Settings; no AppUserModelID: the Settings window sets none). Not advertised: it
+         starts the EXE directly. The earlier "Chrome URL Router - Settings" of a previous MSI goes with the removal of
+         that version; the same file left by a v0.3.1 or Deploy-Router installation is removed here (rolled back with
+         the transaction), so the Start menu never shows both. -->
+    <Component Id="SettingsShortcut" Directory="ProgramMenuFolder">
+      <Shortcut Id="SettingsShortcut"
+                Name="ShiftGate"
+                Description="ShiftGate settings"
+                Target="[INSTALLFOLDER]ChromeURLRouter.exe"
+                Arguments="--settings"
+                WorkingDirectory="INSTALLFOLDER" />
+      <RemoveFile Id="RemoveLegacySettingsShortcut" Name="Chrome URL Router - Settings.lnk" On="install" />
+      <RegistryValue Root="HKCU" Key="Software\ChromeURLRouter\Installer" Name="SettingsShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+  </Package>
+</Wix>

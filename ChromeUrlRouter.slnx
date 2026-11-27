@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Router.Core/Router.Core.csproj" />
+    <Project Path="src/Router.Desktop/Router.Desktop.csproj" />
+    <Project Path="src/Router.Windows/Router.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Router.Core.Tests/Router.Core.Tests.csproj" />
+    <Project Path="tests/Router.Integration.Tests/Router.Integration.Tests.csproj" />
+    <Project Path="tests/Router.TestHelpers.ArgvEcho/Router.TestHelpers.ArgvEcho.csproj" />
+    <Project Path="tests/Router.Windows.Tests/Router.Windows.Tests.csproj" />
+  </Folder>
+</Solution>
