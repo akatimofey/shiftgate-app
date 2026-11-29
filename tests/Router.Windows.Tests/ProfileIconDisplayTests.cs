@@ -5,7 +5,8 @@ namespace ChromeUrlRouter.Windows.Tests;
 
 /// <summary>
 /// Custom profile icons inside ShiftGate: the frame chosen for display (WinUI shows only the 16 px frame of an .ico
-/// with PNG-encoded frames), which profiles show their imported icon, and when a decoded icon may be reused.
+/// with PNG-encoded frames), which profiles show their imported icon, the Chrome icon for Personal, and when a decoded
+/// icon may be reused.
 /// </summary>
 public sealed class ProfileIconDisplayTests : IDisposable
 {
@@ -141,7 +142,7 @@ public sealed class ProfileIconDisplayTests : IDisposable
         Assert.Throws<InvalidIconException>(() => IcoFile.SelectFrame([0, 0, 1, 0], 64));
     }
 
-    private ImportedIconSource Source() => new(folder.File("icons"), folder.File(WindowsIntegrationStore.FileName));
+    private ImportedIconSource Source(Func<string?>? chromePath = null) => new(folder.File("icons"), folder.File(WindowsIntegrationStore.FileName), chromePath);
 
     private string Import(string id, IconOrigin origin, byte[]? data = null)
     {
@@ -179,11 +180,166 @@ public sealed class ProfileIconDisplayTests : IDisposable
     }
 
     [Fact]
-    public void PersonalAndUnknownIdsNeverShowAnIcon()
+    public void PersonalAndUnknownIdsNeverShowAnImportedIcon()
     {
         Assert.Null(Source().ManagedPath("Personal"));
         Assert.Null(Source().ManagedPath("..\\outside"));
         Assert.Null(Source().Load("Personal", 32));
+        Assert.False(Source().MayShow("Personal"));
+        Assert.False(Source().MayShow("..\\outside"));
+        Assert.False(Source(() => Cmd).MayShow("..\\outside"));
+        Assert.Null(Source(() => Cmd).Load("..\\outside", 32));
+    }
+
+    private static string Cmd => Path.Combine(Environment.SystemDirectory, "cmd.exe");
+
+    private static string Msiexec => Path.Combine(Environment.SystemDirectory, "msiexec.exe");
+
+    /// <summary>An icon group resource (GRPICONDIR) whose entries name the RT_ICON resource IDs.</summary>
+    private static byte[] Group(params (int Size, int BitCount, int Id)[] entries)
+    {
+        using var stream = new MemoryStream();
+        using var writer = new BinaryWriter(stream);
+        writer.Write((ushort)0);
+        writer.Write((ushort)1);
+        writer.Write((ushort)entries.Length);
+        foreach (var (size, bitCount, id) in entries)
+        {
+            writer.Write((byte)(size >= 256 ? 0 : size));
+            writer.Write((byte)(size >= 256 ? 0 : size));
+            writer.Write((ushort)0);
+            writer.Write((ushort)1);
+            writer.Write((ushort)bitCount);
+            writer.Write(12345u); // bytes in resource: replaced by the real image length
+            writer.Write((ushort)id);
+        }
+
+        writer.Flush();
+        return stream.ToArray();
+    }
+
+    [Fact]
+    public void AnExecutableIconGroupBecomesAnIco()
+    {
+        var images = new Dictionary<int, byte[]> { [1] = Bmp(16), [2] = Bmp(16), [3] = Bmp(48), [4] = Png(256) };
+        images[1][41] = 8; // tell the two 16 px frames apart
+        byte[] ico = IcoFile.FromGroupIcon(Group((16, 8, 1), (16, 32, 2), (48, 32, 3), (256, 32, 4)), id => images.GetValueOrDefault(id));
+
+        Assert.Equal([16, 16, 48, 256], IcoFile.Validate(ico));
+        Assert.Equal(images[4], Single(IcoFile.SelectFrame(ico, 64)).Data);
+        Assert.Equal(images[3], Single(IcoFile.SelectFrame(ico, 40)).Data);
+        byte[] small = IcoFile.SelectFrame(ico, 16);
+        Assert.Equal(32, BinaryPrimitives.ReadUInt16LittleEndian(small.AsSpan(6 + 6)));
+        Assert.Equal(images[2], Single(small).Data);
+    }
+
+    [Fact]
+    public void MissingFramesAreLeftOutAndBrokenGroupsRejected()
+    {
+        byte[] ico = IcoFile.FromGroupIcon(Group((16, 32, 1), (48, 32, 2)), id => id == 2 ? Bmp(48) : null);
+        Assert.Equal([48], IcoFile.Validate(ico));
+
+        Assert.Throws<InvalidIconException>(() => IcoFile.FromGroupIcon(Group((16, 32, 1)), _ => null));
+        Assert.Throws<InvalidIconException>(() => IcoFile.FromGroupIcon(Group((16, 32, 1)), _ => [1, 2, 3]));
+        Assert.Throws<InvalidIconException>(() => IcoFile.FromGroupIcon(Group(), _ => Bmp(16)));
+        Assert.Throws<InvalidIconException>(() => IcoFile.FromGroupIcon(Group((16, 32, 1))[..10], _ => Bmp(16)));
+        byte[] cursor = Group((16, 32, 1));
+        cursor[2] = 2;
+        Assert.Throws<InvalidIconException>(() => IcoFile.FromGroupIcon(cursor, _ => Bmp(16)));
+        Assert.Throws<InvalidIconException>(() => IcoFile.FromGroupIcon(Group((16, 32, 1)), _ => new byte[IcoFile.MaxBytes]));
+    }
+
+    [Fact]
+    public void TheIconOfAnExecutableIsItsFirstIconGroup()
+    {
+        // cmd.exe names its icon group (IDI_APPICON), msiexec.exe numbers it; both keep the icons in the file itself.
+        var frame = ExeIcon.Load(Cmd, 20);
+        Assert.NotNull(frame);
+        Assert.Equal(Cmd, frame.Path);
+        Assert.Equal(IconStamp.Of(Cmd), frame.Stamp);
+        Assert.Equal(32, Single(frame.Ico).Size);
+
+        Assert.Equal(256, Single(ExeIcon.Load(Msiexec, 200)!.Ico).Size);
+        Assert.Equal(48, Single(ExeIcon.Load(Msiexec, 48)!.Ico).Size);
+    }
+
+    [Fact]
+    public void ReadingTheIconReleasesTheExecutable()
+    {
+        string copy = folder.File("copy.exe");
+        File.Copy(Cmd, copy);
+        for (int i = 0; i < 50; i++)
+        {
+            Assert.NotNull(ExeIcon.Load(copy, 32));
+        }
+
+        // A file still mapped by LoadLibraryEx cannot be deleted; this proves FreeLibrary ran every time.
+        File.Delete(copy);
+        Assert.False(File.Exists(copy));
+    }
+
+    [Fact]
+    public void FilesWithoutAnIconGiveNoFrame()
+    {
+        string text = folder.File("not-an-exe.exe");
+        File.WriteAllText(text, "not a program");
+        Assert.Null(ExeIcon.Load(text, 32));
+        Assert.Null(ExeIcon.Load(folder.File("missing.exe"), 32));
+        Assert.Null(ExeIcon.Load(string.Empty, 32));
+
+        // A managed assembly carries a version resource but no icon group.
+        Assert.Null(ExeIcon.Load(typeof(ExeIcon).Assembly.Location, 32));
+    }
+
+    [Fact]
+    public void PersonalShowsTheIconOfTheTrustedChrome()
+    {
+        int lookups = 0;
+        var source = Source(() =>
+        {
+            lookups++;
+            return Cmd;
+        });
+        Assert.True(source.MayShow("Personal"));
+        Assert.Equal(0, lookups);
+
+        var frame = source.Load("Personal", 32);
+        Assert.NotNull(frame);
+        Assert.Equal(Cmd, frame.Path);
+        Assert.Equal(32, Single(frame.Ico).Size);
+        Assert.NotNull(source.Load("Personal", 48));
+        Assert.Equal(1, lookups);
+    }
+
+    [Fact]
+    public void PersonalNeverUsesAnImportedIcon()
+    {
+        Import("Personal", IconOrigin.Imported);
+        Assert.Equal(Cmd, Source(() => Cmd).Load("Personal", 32)!.Path);
+        Assert.Null(Source().Load("Personal", 32));
+    }
+
+    [Fact]
+    public void WithoutChromePersonalKeepsTheColourSquare()
+    {
+        Assert.Null(Source(() => null).Load("Personal", 32));
+        Assert.Null(Source(() => throw new InvalidOperationException()).Load("Personal", 32));
+        Assert.Null(Source(() => folder.File("missing.exe")).Load("Personal", 32));
+        string text = folder.File("chrome.exe");
+        File.WriteAllText(text, "not a program");
+        Assert.Null(Source(() => text).Load("Personal", 32));
+    }
+
+    [Fact]
+    public void ImportedIconsAreUnchangedWhenChromeIsKnown()
+    {
+        string path = Import(Client, IconOrigin.Imported);
+        var source = Source(() => Cmd);
+        Assert.True(source.MayShow(Client));
+        Assert.Equal(path, source.Load(Client, 48)!.Path);
+        Assert.Equal(Png(48), Single(source.Load(Client, 48)!.Ico).Data);
+        Import(Other, IconOrigin.Generated);
+        Assert.Null(source.Load(Other, 32));
     }
 
     [Fact]
