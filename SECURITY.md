@@ -29,4 +29,4 @@ Out of scope: vulnerabilities in Google Chrome, Windows or Microsoft components 
 - Link History (off by default) is encrypted with DPAPI for the current Windows user. DPAPI does not protect against other processes running as the same user or against administrators.
 - Browser environments separate browser state, not Windows security contexts. See [docs/privacy.md](docs/privacy.md).
 
-Release artifacts come with SHA-256 checksums (`SHA256SUMS.txt`) and an SPDX SBOM. Build provenance attestations are planned together with continuous integration.
+Release artifacts come with SHA-256 checksums (`SHA256SUMS.txt`) and an SPDX SBOM. Release installers are built by hand and are not code-signed yet; code signing and build provenance attestations are planned before v1.0.

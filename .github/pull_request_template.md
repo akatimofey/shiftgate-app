@@ -16,3 +16,4 @@
 - [ ] Only synthetic data in code, tests, screenshots and this description
 - [ ] UI text updated in English and Ukrainian, no long dashes
 - [ ] CHANGELOG (Unreleased) and docs updated
+- [ ] Every commit is signed off (`git commit -s`, see [CONTRIBUTING.md](../CONTRIBUTING.md#developer-certificate-of-origin))

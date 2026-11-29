@@ -44,9 +44,42 @@ WiX 7 binaries are distributed under the [WiX Open Source Maintenance Fee EULA](
 - UI text: English and Ukrainian (`UiStrings`), same placeholders, no long dashes (a test enforces it).
 - Update `CHANGELOG.md` (Unreleased) and docs with the change.
 
+## Workflow (GitHub Flow)
+
+`main` is always releasable and is changed only through pull requests. There are no long-lived `develop` or release branches.
+
+1. **Issue.** Describe the bug or change first (skip for typos).
+2. **Branch** from an up-to-date `main`, named by type: `fix/`, `feature/`, `docs/`, `chore/` or `refactor/`, for example `fix/chooser-focus`.
+   ```powershell
+   git switch main
+   git pull
+   git switch -c fix/chooser-focus
+   ```
+3. **Change and test** locally with the commands above.
+4. **Commit** small, self-contained steps with a short imperative subject ("Keep the chooser focused after a theme change") and sign off each commit (see below):
+   ```powershell
+   git add <files>
+   git commit -s
+   ```
+5. **Push** the branch and open a pull request against `main`; link the issue (`Fixes #123`).
+   ```powershell
+   git push -u origin fix/chooser-focus
+   ```
+6. **Review and CI.** The [CI workflow](.github/workflows/ci.yml) restores locked dependencies, builds Release with warnings as errors and runs the unit and integration tests on Windows. It must pass before merging.
+7. **Merge** with *Squash and merge*; the branch is deleted automatically.
+8. **Release.** The maintainer tags releases from `main` and publishes them by hand ([docs/RELEASING.md](docs/RELEASING.md)).
+
 ## Pull request checklist
 
-See the [pull request template](.github/pull_request_template.md). Continuous integration is not set up yet: before opening a pull request, run the restore, Debug and Release builds and the default test suite above; changes to the app or installer should also pass the MSI build.
+See the [pull request template](.github/pull_request_template.md). CI does not build the MSI; changes to the app or installer should also pass the MSI build locally.
+
+## Developer Certificate of Origin
+
+Contributions are accepted under the [Developer Certificate of Origin 1.1](https://developercertificate.org/) (DCO); there is no Contributor License Agreement. Sign off every commit with `git commit -s`, which adds a line such as:
+
+    Signed-off-by: Your Name <your-address@users.noreply.github.com>
+
+By signing off you certify the DCO for that commit: you wrote it or otherwise have the right to submit it under the project license. Use a name and address you are comfortable publishing; GitHub's no-reply address works.
 
 ## License of contributions
 
