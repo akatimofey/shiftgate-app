@@ -60,6 +60,70 @@ public static class IcoFile
         return result;
     }
 
+    /// <summary>
+    /// Builds an .ico from an icon group resource of an executable (GRPICONDIR: the .ico directory with a 2-byte
+    /// resource ID in place of each file offset) and its RT_ICON images, which <paramref name="image"/> returns by
+    /// resource ID. A frame whose image is missing is left out.
+    /// </summary>
+    /// <exception cref="InvalidIconException">Not a well-formed group, no frame left, or larger than the size limit.</exception>
+    public static byte[] FromGroupIcon(ReadOnlySpan<byte> group, Func<int, byte[]?> image)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        if (group.Length < 6
+            || BinaryPrimitives.ReadUInt16LittleEndian(group) != 0
+            || BinaryPrimitives.ReadUInt16LittleEndian(group[2..]) != 1)
+        {
+            throw new InvalidIconException();
+        }
+
+        int count = BinaryPrimitives.ReadUInt16LittleEndian(group[4..]);
+        if (count is < 1 or > 64 || group.Length < 6 + (14 * count))
+        {
+            throw new InvalidIconException();
+        }
+
+        var frames = new List<(int Entry, byte[] Data)>();
+        long total = 6;
+        for (int i = 0; i < count; i++)
+        {
+            int entry = 6 + (14 * i);
+            if (image(BinaryPrimitives.ReadUInt16LittleEndian(group[(entry + 12)..])) is not { Length: > 0 } data)
+            {
+                continue;
+            }
+
+            total += 16 + data.Length;
+            if (total > MaxBytes)
+            {
+                throw new InvalidIconException();
+            }
+
+            frames.Add((entry, data));
+        }
+
+        if (frames.Count == 0)
+        {
+            throw new InvalidIconException();
+        }
+
+        var result = new byte[total];
+        BinaryPrimitives.WriteUInt16LittleEndian(result.AsSpan(2), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(result.AsSpan(4), (ushort)frames.Count);
+        int offset = 6 + (16 * frames.Count);
+        for (int i = 0; i < frames.Count; i++)
+        {
+            var target = result.AsSpan(6 + (16 * i), 16);
+            group.Slice(frames[i].Entry, 8).CopyTo(target);
+            BinaryPrimitives.WriteUInt32LittleEndian(target[8..], (uint)frames[i].Data.Length);
+            BinaryPrimitives.WriteUInt32LittleEndian(target[12..], (uint)offset);
+            frames[i].Data.CopyTo(result.AsSpan(offset));
+            offset += frames[i].Data.Length;
+        }
+
+        ReadEntries(result);
+        return result;
+    }
+
     private static List<IconEntry> ReadEntries(ReadOnlySpan<byte> data)
     {
         if (data.Length < 6 + 16 || data.Length > MaxBytes

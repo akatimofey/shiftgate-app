@@ -153,8 +153,8 @@ internal sealed partial class SettingsWindow : Window
         RenderPage();
     }
 
-    /// <summary>Imported profile icons for this render (the icon choices are read once per page).</summary>
-    private ImportedIconSource IconSource => iconSource ??= new ImportedIconSource(paths.IconsDirectory, paths.IntegrationPath);
+    /// <summary>Profile icons for this render (the icon choices are read once per page, Chrome is looked up on first use).</summary>
+    private ImportedIconSource IconSource => iconSource ??= new ImportedIconSource(paths.IconsDirectory, paths.IntegrationPath, () => ChromeLocator.CreateDefault().TryFind());
 
     private void RenderPage()
     {

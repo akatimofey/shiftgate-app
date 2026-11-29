@@ -17,6 +17,7 @@ Planned as 0.8.0-alpha.2.
 
 ### Changed
 - An imported profile icon is shown in Browser profiles, the Standard and Minimal chooser and the Test a link result; profiles with a generated icon keep the colour square with the initial. Icons load in the background, so the chooser never waits for them.
+- Personal shows the icon of the installed Google Chrome in the same places, read at run time from the trusted `chrome.exe` (no Chrome logo ships with ShiftGate); the colour square stays when Chrome or its icon is not available.
 - CONTRIBUTING describes the GitHub Flow workflow and the Developer Certificate of Origin sign-off.
 - Code of Conduct reports go through GitHub's Report content to the repository admins.
 - RELEASING lists the checks required before a stable release, starting with the rollback of a cancelled installation.

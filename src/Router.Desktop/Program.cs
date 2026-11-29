@@ -76,7 +76,7 @@ internal static class Program
                     var history = settings.HistoryEnabled ? HistoryStore.CreateDefault(paths.HistoryDirectory, settings.Retention,
                         () => settingsStore.Load().HistoryPolicy, settingsStore.LoadCurrentRetention,
                         id => configStore.Load().Configuration.FindProfile(id) is not null) : null;
-                    var router = new LinkRouter(configStore, ChromeLauncher.CreateDefault(), new WinUiChooser(settings, language, new ImportedIconSource(paths.IconsDirectory, paths.IntegrationPath)), history);
+                    var router = new LinkRouter(configStore, ChromeLauncher.CreateDefault(), new WinUiChooser(settings, language, new ImportedIconSource(paths.IconsDirectory, paths.IntegrationPath, () => ChromeLocator.CreateDefault().TryFind())), history);
                     var result = router.Route(command.Url!);
                     if (result.Failure != RoutingFailure.None)
                     {

@@ -10,10 +10,11 @@ using Streams = global::Windows.Storage.Streams;
 namespace ChromeUrlRouter.Desktop;
 
 /// <summary>
-/// Shows a profile's imported icon inside ShiftGate (Edit profile, profile cards, chooser, route tester) in place of
-/// the colour square. The square is drawn first and stays when the profile has no imported icon or it cannot be
-/// loaded; files are read and frames chosen off the UI thread, so a window never waits for an icon. The frame is chosen
-/// for the element's real pixel size (size times display scale).
+/// Shows a profile's icon inside ShiftGate (Edit profile, profile cards, chooser, route tester) in place of the colour
+/// square: the imported .ico, or the icon of the installed Chrome for Personal. The square is drawn first and stays
+/// when there is no such icon or it cannot be loaded; the Chrome lookup, file reads and frame choice run off the UI
+/// thread, so a window never waits for an icon. The frame is chosen for the element's real pixel size (size times
+/// display scale).
 /// </summary>
 internal static class ProfileIcons
 {
@@ -23,12 +24,12 @@ internal static class ProfileIcons
     /// <summary>Call after the profile's icon or icon choice changed (Save, Use generated icon, shortcut repair).</summary>
     public static void Invalidate(string profileId) => Cache.Invalidate(profileId);
 
-    /// <summary>Shows the imported icon of the profile in <paramref name="badge"/> once loaded; otherwise leaves it.</summary>
+    /// <summary>Shows the icon of the profile in <paramref name="badge"/> once loaded; otherwise leaves it.</summary>
     public static void Attach(Border badge, ImportedIconSource source, string profileId, double size)
     {
         ArgumentNullException.ThrowIfNull(badge);
         ArgumentNullException.ThrowIfNull(source);
-        if (source.ManagedPath(profileId) is null)
+        if (!source.MayShow(profileId))
         {
             Cancel(badge);
             return;

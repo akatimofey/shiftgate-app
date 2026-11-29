@@ -24,31 +24,49 @@ public sealed record IconFrame(byte[] Ico, string Path, IconStamp Stamp);
 
 /// <summary>
 /// The icon ShiftGate shows for a profile inside its own windows (profile cards, chooser, route tester): the imported
-/// .ico when the profile uses one, otherwise nothing, and the caller keeps the colour square with the initial.
-/// Personal never has one. Every failure (no state, missing or unreadable file, invalid .ico) gives null.
-/// Reads files, so callers run it off the UI thread.
+/// .ico when the profile uses one; for Personal, the icon of the installed Google Chrome when a Chrome lookup is
+/// given; otherwise nothing, and the caller keeps the colour square with the initial. Personal never uses an imported
+/// icon. Every failure (no state, Chrome not found, missing or unreadable file, invalid icon) gives null.
+/// <see cref="Load"/> reads files and runs the Chrome lookup, so callers run it off the UI thread.
 /// </summary>
 public sealed class ImportedIconSource
 {
     private readonly string iconsFolder;
     private readonly WindowsIntegrationStore store;
     private readonly Lazy<IReadOnlyDictionary<string, EnvironmentIntegration>> state;
+    private readonly Lazy<string?>? chrome;
 
-    public ImportedIconSource(string iconsFolder, string integrationPath)
+    /// <param name="chromePath">
+    /// Finds the trusted chrome.exe for the Personal icon (production: <c>ChromeLocator.TryFind</c>); called at most
+    /// once, on the first <see cref="Load"/> for Personal. Null: Personal keeps the colour square.
+    /// </param>
+    public ImportedIconSource(string iconsFolder, string integrationPath, Func<string?>? chromePath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(iconsFolder);
         this.iconsFolder = Path.GetFullPath(iconsFolder);
         store = new WindowsIntegrationStore(integrationPath);
         state = new Lazy<IReadOnlyDictionary<string, EnvironmentIntegration>>(store.Load, LazyThreadSafetyMode.ExecutionAndPublication);
+        if (chromePath is not null)
+        {
+            chrome = new Lazy<string?>(() => FindChrome(chromePath), LazyThreadSafetyMode.ExecutionAndPublication);
+        }
     }
+
+    /// <summary>Whether <see cref="Load"/> may give an icon for the profile. No file access or lookup: safe on the UI thread.</summary>
+    public bool MayShow(string profileId) => profileId == ProfileIds.Personal ? chrome is not null : ManagedPath(profileId) is not null;
 
     /// <summary>Where the managed icon of the profile would be; no file access. Null for Personal and unknown IDs.</summary>
     public string? ManagedPath(string profileId) =>
         profileId != ProfileIds.Personal && ProfileIds.IsKnownFormat(profileId) ? Path.Combine(iconsFolder, profileId + ".ico") : null;
 
-    /// <summary>The frame of the imported icon for <paramref name="pixels"/>, or null when the profile has none.</summary>
+    /// <summary>The frame of the profile's icon for <paramref name="pixels"/>, or null when the profile has none.</summary>
     public IconFrame? Load(string profileId, int pixels)
     {
+        if (profileId == ProfileIds.Personal)
+        {
+            return chrome?.Value is { } exe ? ExeIcon.Load(exe, pixels) : null;
+        }
+
         string? path = ManagedPath(profileId);
         if (path is null || !state.Value.TryGetValue(profileId, out var entry) || entry.Icon != IconOrigin.Imported)
         {
@@ -71,6 +89,19 @@ public sealed class ImportedIconSource
             return new IconFrame(IcoFile.SelectFrame(File.ReadAllBytes(path), pixels), path, stamp);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    private static string? FindChrome(Func<string?> chromePath)
+    {
+        try
+        {
+            return chromePath();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException
+            or System.Security.SecurityException or System.ComponentModel.Win32Exception or ArgumentException)
         {
             return null;
         }
