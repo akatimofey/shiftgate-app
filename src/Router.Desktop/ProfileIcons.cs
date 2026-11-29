@@ -65,8 +65,19 @@ internal static class ProfileIcons
         Requests.AddOrUpdate(target, request);
         WhenLoaded(target, async () =>
         {
-            var frame = await Task.Run(() => ImportedIconSource.LoadFile(path, Pixels(size, target)));
-            var bitmap = frame is null ? null : await DecodeAsync(frame.Ico);
+            // The pixel size reads XamlRoot, which is allowed on the UI thread only: compute it before Task.Run.
+            int pixels = Pixels(size, target);
+            BitmapImage? bitmap = null;
+            try
+            {
+                var frame = await Task.Run(() => ImportedIconSource.LoadFile(path, pixels));
+                bitmap = frame is null ? null : await DecodeAsync(frame.Ico);
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException)
+            {
+                bitmap = null;
+            }
+
             if (bitmap is not null)
             {
                 Show(target, request, bitmap, size);
