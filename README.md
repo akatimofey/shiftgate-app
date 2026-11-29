@@ -1,64 +1,107 @@
 <p align="center">
-  <img src="assets/branding/shiftgate-512.png" width="120" alt="ShiftGate logo: a six-speed gear gate">
+  <img src="assets/branding/shiftgate-social.png" width="720" alt="ShiftGate: Every link in the right gear. Browser and profile selector for Windows">
 </p>
 
-<h1 align="center">ShiftGate</h1>
-<p align="center"><b>Every link in the right gear.</b><br>Browser &amp; Profile Selector for Windows</p>
+<p align="center">
+  <a href="https://github.com/akatimofey/shiftgate-app/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/akatimofey/shiftgate-app/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/akatimofey/shiftgate-app/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/akatimofey/shiftgate-app?include_prereleases&sort=semver&label=release"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/akatimofey/shiftgate-app"></a>
+  <img alt="Platform: Windows x64" src="https://img.shields.io/badge/platform-Windows%20x64-0078D4">
+</p>
 
 <p align="center">
-  <a href="../../releases">Download</a> ·
-  <a href="docs/installation.md">Install</a> ·
-  <a href="docs/configuration.md">Configure</a> ·
+  <b>English</b> · <a href="README.uk.md">Українська</a> · <a href="README.ru.md">Русский</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/akatimofey/shiftgate-app/releases">Download</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/configuration.md">Configuration</a> ·
   <a href="docs/privacy.md">Privacy</a> ·
   <a href="docs/faq.md">FAQ</a>
 </p>
 
-> **Status:** pre-release (`0.8.0-alpha.1`). Windows 11 x64 (tested; Windows 10 version 2004 or later is expected to work but not yet tested), Google Chrome Stable. Feedback welcome, see [SUPPORT.md](SUPPORT.md).
+**ShiftGate** opens every external link in the right Chrome environment. Click a link in Outlook, Teams, Slack or a PDF, and ShiftGate sends it to the browser profile it belongs to: work links to Work, client portals to that client, everything else to Personal or to a quick chooser.
 
-## The problem
+> [!NOTE]
+> **Alpha pre-release.** `0.8.0-alpha.1` is the first public build. It runs on Windows 11 x64 with Google Chrome Stable (Windows 10 version 2004 or later is expected to work but has not been tested). The installer is **not code-signed** yet. Expect rough edges and please report them.
 
-If you work for several clients or keep work and personal browsing apart, you probably run separate browser environments: each with its own sign-ins, cookies, extensions and bookmarks. Windows, however, only knows one default browser. A link clicked in Outlook, Teams, Slack or a PDF opens wherever the last window happened to be, and you end up signing in to a client portal with the wrong account or pasting links between windows.
+<!-- Demo GIF (docs/media/shiftgate-demo.gif) is added in a follow-up pull request, see docs/media/README.md. -->
 
-ShiftGate sits in front of Chrome as your default browser and opens every external link in the environment it belongs to.
+## Why ShiftGate?
 
-## Why Chrome profiles alone are not enough here
+If you work for several clients, or keep work and personal browsing apart, you probably run separate browser environments, each with its own sign-ins, cookies, extensions and bookmarks. Windows, however, knows only one default browser. A link from another app opens wherever the last Chrome window happened to be, and you end up signing in to a client portal with the wrong account or copying links between windows.
 
-Chrome profiles inside one user data directory are convenient, but Chrome decides which profile receives an external link (usually the last used one). ShiftGate works with **separate Chrome environments**: each environment is a different `--user-data-dir`, so cookies, sessions, extensions and policies stay apart, and each environment gets its own taskbar identity. ShiftGate then routes each link to the right environment by its domain.
+**Why Chrome profiles alone are not enough.** Chrome's own profiles share one user data folder, and Chrome decides which profile receives an external link, usually the last one used. There is no rule that says "links to this domain always open in that profile". ShiftGate adds that rule in front of Chrome, and each of its profiles is a **separate Chrome environment** (its own `--user-data-dir`) with its own cookies, sessions, extensions and taskbar identity.
+
+## Key features
+
+- **Automatic routing by domain.** Exact or subdomain rules, matched at DNS label boundaries; the longest matching domain wins. A route tester shows where a link would open without opening it.
+- **Chooser for everything else.** Links without a rule show a small chooser: Standard (names and address) or Minimal (icons only, number keys). Open once, or pin the domain to a profile in one step. Lookalike domains are flagged.
+- **Microsoft Safe Links aware.** The address inside an Outlook or Teams Safe Links wrapper selects the profile, while Chrome still receives the original wrapped link, so the Safe Links check is never skipped.
+- **Profile management.** Personal (your standard Chrome folder) plus any number of profiles, each with a readable folder `%LOCALAPPDATA%\Google\Chrome-<Name>`, a colour and an icon. Lock, archive, rename. Removing a profile never deletes its browser data.
+- **Taskbar and shortcuts.** Desktop and Start menu shortcuts carry the taskbar identity Chrome actually uses for each profile, so every profile groups and pins separately.
+- **Optional Link History.** Off by default; per profile, encrypted with Windows DPAPI, retention of 12 months or until the profile is removed, and an option to store links without query, fragment and credentials.
+- **Fail closed.** If Chrome is missing or not signed by Google, a profile folder is a junction, a Chrome policy manages the data folder, or the configuration is invalid, the link is not opened and you see why.
+- **Light footprint.** Per-user MSI, no administrator rights, no service, no background process, no auto-start. English and Ukrainian, light and dark themes.
+
+<!-- Screenshots (docs/media/*.png) are added in a follow-up pull request, see docs/media/README.md. -->
 
 ## How it works
 
-1. **Domain rules.** You map domains to environments: `docs.example.com` → *Client A*, `example.org` and its subdomains → *Personal*. Matching uses DNS label boundaries (`a.example.com` matches a rule for `example.com`; `badexample.com` does not), and the longest matching domain wins.
-2. **Chooser.** Links without a rule show a small chooser (unless you set a default environment). Pick an environment once, or pin the choice as a new rule. The chooser flags lookalike domains, and a Safe Links wrapper whose inner address cannot be read, is nested or looks like another domain always goes to the chooser.
-3. **Launch.** ShiftGate starts the signed Google Chrome with the selected environment and passes the **original link unchanged**, including Microsoft Safe Links wrappers, so Safe Links still checks it. For Safe Links, the rule is chosen by the address inside the wrapper.
-4. **Fail closed.** If Chrome is missing or not signed by Google, an environment folder is a junction, a Chrome policy manages the user data directory, or the configuration is invalid, the link is not opened and you see why.
+```mermaid
+flowchart LR
+    A["Link clicked in Outlook,<br>Teams, Slack, a PDF..."] --> B["Windows default browser:<br>ShiftGate"]
+    B --> C{"Rule for<br>this domain?"}
+    C -- yes --> D["Chrome opens the link<br>in the matching profile"]
+    C -- no --> E["Chooser"]
+    E -- "open once or pin a rule" --> D
+```
 
-## Features
+1. **You choose ShiftGate as the default browser** for HTTP and HTTPS in Windows Settings. ShiftGate never changes that setting itself.
+2. **Windows hands each link to ShiftGate.** It validates the link (HTTP/HTTPS only) and looks up the host in your rules.
+3. **A rule matches:** Chrome starts with that profile's data folder and receives the **original link unchanged**, as a single argument, without a shell. **No rule:** the chooser appears (or your default profile is used, if you set one).
+4. **ShiftGate exits.** Nothing keeps running in the background.
 
-- Rule editor with a route tester, exact and subdomain rules.
-- **Browser profiles** (in ShiftGate each one is a separate Chrome environment): Personal (your standard Chrome folder) and any number of further profiles, each with its own folder, colour and icon; lock and archive; removing an entry never deletes browser data.
-- Windows integration: desktop and Start menu shortcuts with the environment's real taskbar identity, so every environment groups and pins separately.
-- Optional **Link History** per profile, off by default, encrypted with Windows DPAPI, with a retention you choose (12 months for readable files, or until the profile is removed) and an option to store links without query, fragment and credentials. Files that cannot be read are never deleted silently: Settings shows them and **Clear history** removes them ([details](docs/privacy.md#history-files-that-cannot-be-read)).
-- English and Ukrainian, light and dark themes.
-- Per-user MSI: no administrator rights, no services, no background process, no auto-start.
+## Download & installation
 
-## Privacy, in plain terms
+1. Download `ShiftGate-<version>-x64.msi` and `SHA256SUMS.txt` from [Releases](https://github.com/akatimofey/shiftgate-app/releases).
+2. Verify the checksum: `(Get-FileHash .\ShiftGate-<version>-x64.msi -Algorithm SHA256).Hash` must match the line in `SHA256SUMS.txt`.
+3. Run the MSI. Because pre-releases are unsigned, SmartScreen may show "Windows protected your PC"; continue (More info → Run anyway) only if the checksum matched.
+4. Open **Settings → Apps → Default apps**, find **ShiftGate** and set it for **HTTP** and **HTTPS**.
 
-- ShiftGate's code makes **no network requests** and contains **no telemetry, tracking or analytics**. It is not running unless Windows hands it a link or you open Settings.
-- Links are not written to logs or error messages. The only place a link can be stored is Link History, and only after you turn it on.
-- Windows components bundled with the app (Windows App SDK) follow Microsoft's terms and your Windows diagnostic data settings. Google Chrome and Windows keep their own histories and logs.
-- Details and limits: [docs/privacy.md](docs/privacy.md).
+Upgrade, repair, uninstall and file locations: [docs/installation.md](docs/installation.md).
 
-## What ShiftGate is not
+## Quick start
 
-Separate browser environments keep **browser state** apart: cookies, sessions, cache, extensions. They are **not** an operating-system security boundary. All environments run under the same Windows account, can read the same files, share the same device, network and SSO state, and are visible to administrators and security software. Use separate Windows accounts, virtual machines or managed devices when you need real isolation or when your employer requires it.
+1. Open **ShiftGate** from the Start menu.
+2. **Browser profiles:** add a profile, for example *Work*. ShiftGate creates the folder `Chrome-Work`; open the profile once and sign in to your work accounts in that Chrome window.
+3. **Routing rules:** add `work.example.com` → *Work* with scope *Subdomains*. Paste a link into **Test a link** to check it.
+4. Click a link to `https://work.example.com/` in any app: it opens in *Work*. A link to a domain without a rule shows the chooser.
+5. Optional: create shortcuts in the **Windows integration** section of each profile (Browser profiles) and pin them with the standard taskbar menu.
 
-## Install
+All options: [docs/configuration.md](docs/configuration.md). Problems: [docs/troubleshooting.md](docs/troubleshooting.md).
 
-Download `ShiftGate-<version>-x64.msi` from [Releases](../../releases), verify its SHA-256 against `SHA256SUMS.txt`, run it, then choose **ShiftGate** for HTTP and HTTPS in **Settings → Apps → Default apps**. ShiftGate never changes your default browser itself. Step by step: [docs/installation.md](docs/installation.md).
+## Privacy & security
+
+- ShiftGate's code makes **no network requests** and contains **no telemetry, analytics or update checks**. It runs only while routing a link or while Settings is open.
+- Links are never written to logs, error messages or diagnostics. The only place a link can be stored is **Link History**, and only after you turn it on. History files are encrypted for your Windows account; files that cannot be read are never deleted silently, and **Clear history** removes them.
+- The original link always reaches Chrome unchanged. ShiftGate does not unwrap Safe Links, bypass IT policies or change security settings.
+- **Separate browser environments are not a security boundary.** They keep cookies, sessions, cache and extensions apart, but all profiles run under the same Windows account, on the same device and network. Use separate Windows accounts, virtual machines or managed devices when you need real isolation or your employer requires it.
+
+Details and limits: [docs/privacy.md](docs/privacy.md). Report vulnerabilities privately: [SECURITY.md](SECURITY.md).
+
+## System requirements
+
+| | |
+|---|---|
+| OS | Windows 11 x64 (tested). Windows 10 version 2004 or later is expected to work but not yet tested. |
+| Browser | Google Chrome Stable, per-machine or per-user installation |
+| Rights | Standard user; the MSI installs for the current user only |
 
 ## Build from source
 
-Requires Windows 10/11 x64, .NET SDK 10.0.404 and, for Native AOT and the MSI, Visual Studio Build Tools with MSVC.
+Requires Windows 10/11 x64, the .NET SDK pinned in `global.json` and, for Native AOT and the MSI, Visual Studio Build Tools with MSVC.
 
 ```powershell
 dotnet restore ChromeUrlRouter.slnx --locked-mode
@@ -66,17 +109,25 @@ dotnet build ChromeUrlRouter.slnx -c Release --no-restore
 dotnet test --solution ChromeUrlRouter.slnx -c Release --no-build
 ```
 
-The default test suite uses synthetic data and temporary folders only. Building the MSI (`tools\Build-Msi.ps1 -AcceptWixEula`) uses WiX Toolset 7, whose binaries are provided under the WiX Open Source Maintenance Fee EULA; whoever builds accepts it for themselves, see [CONTRIBUTING.md](CONTRIBUTING.md#building-the-installer) and [docs/RELEASING.md](docs/RELEASING.md).
+The default test suite uses synthetic data and temporary folders only. Building the MSI uses WiX Toolset 7, whose binaries come under the WiX Open Source Maintenance Fee EULA; whoever builds accepts it for themselves ([CONTRIBUTING.md](CONTRIBUTING.md#building-the-installer), [docs/RELEASING.md](docs/RELEASING.md)). Architecture overview: [docs/architecture.md](docs/architecture.md).
 
 Internal identifiers such as `ChromeURLRouter.exe` and `%LOCALAPPDATA%\ChromeURLRouter` come from the project's former name and are kept for compatibility with existing installations.
 
-## Contributing, security, support
+## Contributing
 
-[CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) (please report vulnerabilities privately) · [SUPPORT.md](SUPPORT.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [CHANGELOG.md](CHANGELOG.md)
+Bug reports, fixes, documentation, translations and tests are welcome. ShiftGate is in a **feature freeze until v1.0**; new features are discussed in an issue first. The workflow (GitHub Flow, branch names, DCO sign-off) is in [CONTRIBUTING.md](CONTRIBUTING.md). Please use only synthetic links and data in issues and pull requests.
+
+[Support](SUPPORT.md) · [Security policy](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md)
+
+## Roadmap
+
+- **Now (alpha):** collect feedback on the first public build; complete the Windows acceptance of upgrade, repair, uninstall and rollback.
+- **Before v1.0:** code-signed installer, build provenance, performance measurements, documentation with screenshots.
+- **After v1.0:** ideas collected in issues during the feature freeze, for example support for other browsers.
 
 ## License
 
-ShiftGate is licensed under the [MIT License](LICENSE). Third-party components and their terms: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) (also installed next to `ChromeURLRouter.exe`).
+ShiftGate is licensed under the [MIT License](LICENSE). Third-party components and their terms: [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) (also installed with the app).
 
 Google Chrome is a trademark of Google LLC. Windows is a trademark of Microsoft Corporation. ShiftGate is an independent project and is not affiliated with or endorsed by Google or Microsoft.
 

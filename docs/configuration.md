@@ -22,7 +22,7 @@ A *browser profile* in ShiftGate is a separate Chrome environment with its own u
 
 The longest matching domain wins: with `example.com` → Personal (Subdomains) and `docs.example.com` → Client A (Exact), `https://docs.example.com/x` opens in Client A and `https://www.example.com/` in Personal. Rules match the host only, never the path or query.
 
-**Test route** shows which rule and profile a link would use, without opening it. **Unknown links** (no rule) go to the chooser by default; you can choose a default profile instead.
+**Test a link** shows which rule and profile a link would use, without opening it. **Unknown links** (no rule) go to the chooser by default; you can choose a default profile instead.
 
 ## Chooser
 

@@ -4,6 +4,17 @@ All notable changes to ShiftGate are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+Repository and documentation only; the application is unchanged.
+
+### Added
+- Continuous integration on Windows for pull requests and `main`: locked restore, Release build with warnings as errors, unit and integration tests.
+- README in Ukrainian and Russian; a capture guide for README screenshots and animations ([docs/media/README.md](docs/media/README.md)).
+- Tests for the ownership boundaries of Clear history with named profile IDs.
+
+### Changed
+- CONTRIBUTING describes the GitHub Flow workflow and the Developer Certificate of Origin sign-off.
+- Code of Conduct reports go through GitHub's Report content to the repository admins.
+
 ## [0.8.0-alpha.1] - unreleased
 
 First public pre-release (MSI ProductVersion 0.8.101).
@@ -23,5 +34,5 @@ First public pre-release (MSI ProductVersion 0.8.101).
 - Internal builds before this release used versions 0.7.x; the MSI upgrades them. Their configuration may need the adaptation described in the release notes before it is accepted.
 - Internal identifiers (`ChromeURLRouter.exe`, `%LOCALAPPDATA%\ChromeURLRouter`, ProgID `ChromeURLRouter.Url`) are kept from the project's former name for compatibility.
 
-[Unreleased]: https://github.com/OWNER/REPOSITORY/compare/v0.8.0-alpha.1...HEAD
-[0.8.0-alpha.1]: https://github.com/OWNER/REPOSITORY/releases/tag/v0.8.0-alpha.1
+[Unreleased]: https://github.com/akatimofey/shiftgate-app/compare/v0.8.0-alpha.1...HEAD
+[0.8.0-alpha.1]: https://github.com/akatimofey/shiftgate-app/releases/tag/v0.8.0-alpha.1
