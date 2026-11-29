@@ -14,8 +14,9 @@ Repository and documentation only; the application is unchanged.
 ### Changed
 - CONTRIBUTING describes the GitHub Flow workflow and the Developer Certificate of Origin sign-off.
 - Code of Conduct reports go through GitHub's Report content to the repository admins.
+- RELEASING lists the checks required before a stable release, starting with the rollback of a cancelled installation.
 
-## [0.8.0-alpha.1] - unreleased
+## [0.8.0-alpha.1] - 2026-11-29
 
 First public pre-release (MSI ProductVersion 0.8.101).
 
