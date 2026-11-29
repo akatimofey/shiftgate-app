@@ -24,7 +24,7 @@
 **ShiftGate** opens every external link in the right Chrome environment. Click a link in Outlook, Teams, Slack or a PDF, and ShiftGate sends it to the browser profile it belongs to: work links to Work, client portals to that client, everything else to Personal or to a quick chooser.
 
 > [!NOTE]
-> **Alpha pre-release.** `0.8.0-alpha.1` is the first public build. It runs on Windows 11 x64 with Google Chrome Stable (Windows 10 version 2004 or later is expected to work but has not been tested). The installer is **not code-signed** yet. Expect rough edges and please report them.
+> **Alpha pre-release.** `0.8.0-alpha.2` is the current public build. It runs on Windows 11 x64 with Google Chrome Stable (Windows 10 version 2004 or later is expected to work but has not been tested). The installer is **not code-signed** yet. Expect rough edges and please report them.
 
 <!-- Demo GIF (docs/media/shiftgate-demo.gif) is added in a follow-up pull request, see docs/media/README.md. -->
 

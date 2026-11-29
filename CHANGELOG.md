@@ -4,7 +4,9 @@ All notable changes to ShiftGate are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
-Planned as 0.8.0-alpha.2.
+## [0.8.0-alpha.2] - 2026-11-29
+
+Second public pre-release (MSI ProductVersion 0.8.102).
 
 ### Fixed
 - An imported profile icon looked blurred in Edit profile: WinUI shows only the 16 px frame of an .ico with PNG-encoded frames, so ShiftGate now shows the frame that fits the display size and scaling. The imported file is stored unchanged.
@@ -41,5 +43,6 @@ First public pre-release (MSI ProductVersion 0.8.101).
 - Internal builds before this release used versions 0.7.x; the MSI upgrades them. Their configuration may need the adaptation described in the release notes before it is accepted.
 - Internal identifiers (`ChromeURLRouter.exe`, `%LOCALAPPDATA%\ChromeURLRouter`, ProgID `ChromeURLRouter.Url`) are kept from the project's former name for compatibility.
 
-[Unreleased]: https://github.com/akatimofey/shiftgate-app/compare/v0.8.0-alpha.1...HEAD
+[Unreleased]: https://github.com/akatimofey/shiftgate-app/compare/v0.8.0-alpha.2...HEAD
+[0.8.0-alpha.2]: https://github.com/akatimofey/shiftgate-app/releases/tag/v0.8.0-alpha.2
 [0.8.0-alpha.1]: https://github.com/akatimofey/shiftgate-app/releases/tag/v0.8.0-alpha.1
