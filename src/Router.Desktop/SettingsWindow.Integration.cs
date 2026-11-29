@@ -274,6 +274,7 @@ internal sealed partial class SettingsWindow
 
         integrationBusy.Remove(profile.Id);
         InvalidateIntegration(profile.Id);
+        ProfileIcons.Invalidate(profile.Id);
         integrationExpanded.Add(profile.Id);
         if (result.Failure == IntegrationFailure.None)
         {

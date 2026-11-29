@@ -152,6 +152,7 @@ public sealed class WindowsIntegrationService
     private readonly ProfileIsolationGuard isolation;
     private readonly IProcessStarter starter;
     private readonly TimeProvider time;
+    private readonly IShellIconNotifier notifier;
 
     public WindowsIntegrationService(
         ShellFolders folders,
@@ -165,7 +166,8 @@ public sealed class WindowsIntegrationService
         IChromePolicyGuard policy,
         ProfileIsolationGuard isolation,
         IProcessStarter starter,
-        TimeProvider time)
+        TimeProvider time,
+        IShellIconNotifier? notifier = null)
     {
         this.folders = folders ?? throw new ArgumentNullException(nameof(folders));
         this.shortcuts = shortcuts ?? throw new ArgumentNullException(nameof(shortcuts));
@@ -179,6 +181,7 @@ public sealed class WindowsIntegrationService
         this.isolation = isolation ?? throw new ArgumentNullException(nameof(isolation));
         this.starter = starter ?? throw new ArgumentNullException(nameof(starter));
         this.time = time ?? throw new ArgumentNullException(nameof(time));
+        this.notifier = notifier ?? new ShellIconNotifier();
     }
 
     public static WindowsIntegrationService CreateDefault(string iconsFolder, string shortcutsWorkFolder, string integrationPath)
@@ -200,6 +203,34 @@ public sealed class WindowsIntegrationService
     }
 
     public static bool IsSupported(BrowserProfile profile) => profile.Id != ProfileIds.Personal;
+
+    /// <summary>
+    /// After the managed icon of a profile was rewritten in place (new imported icon, Use generated icon): tells the
+    /// shell that the icon file and this profile's own shortcuts changed (desktop, Start menu and the pinned copy in
+    /// the taskbar folder), so Windows does not keep showing the cached previous image. The icon path and every
+    /// shortcut stay as they are; shortcuts are only read. Returns the shortcuts reported.
+    /// </summary>
+    public IReadOnlyList<string> NotifyIconChanged(BrowserProfile profile)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
+        if (!IsSupported(profile) || !icons.Exists(profile.Id))
+        {
+            return [];
+        }
+
+        var owned = new List<string>();
+        if (TryFindChrome() is { } chrome)
+        {
+            string dataDirectory = dataDirectories.Resolve(profile);
+            foreach (string folder in new[] { folders.Desktop, folders.StartMenuPrograms, folders.TaskbarPins })
+            {
+                owned.AddRange(OwnedIn(folder, chrome, dataDirectory).Select(o => o.Path));
+            }
+        }
+
+        notifier.IconChanged(icons.PathFor(profile.Id), owned);
+        return owned;
+    }
 
     public IntegrationStatus GetStatus(BrowserProfile profile, IReadOnlyList<BrowserProfile> all)
     {

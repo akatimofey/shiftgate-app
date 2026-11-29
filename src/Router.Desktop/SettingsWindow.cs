@@ -34,6 +34,7 @@ internal sealed partial class SettingsWindow : Window
     private readonly IconService icons;
     private readonly WindowsIntegrationStore integration;
     private readonly RouterPaths paths;
+    private ImportedIconSource? iconSource;
 
     // Hidden host for rendering generated icons (RenderTargetBitmap needs an element in the live tree).
     private readonly Canvas renderHost = new() { IsHitTestVisible = false, Width = 0, Height = 0 };
@@ -152,8 +153,12 @@ internal sealed partial class SettingsWindow : Window
         RenderPage();
     }
 
+    /// <summary>Imported profile icons for this render (the icon choices are read once per page).</summary>
+    private ImportedIconSource IconSource => iconSource ??= new ImportedIconSource(paths.IconsDirectory, paths.IntegrationPath);
+
     private void RenderPage()
     {
+        iconSource = null;
         var body = new StackPanel { Spacing = 20, Padding = new Thickness(28, 20, 28, 96), MaxWidth = 1040, HorizontalAlignment = HorizontalAlignment.Stretch };
         if (page == PageAbout)
         {

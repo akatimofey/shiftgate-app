@@ -33,7 +33,34 @@ public static class IcoFile
 
     /// <summary>Checks the header and every directory entry; returns the frame sizes (256 for the 0 marker).</summary>
     /// <exception cref="InvalidIconException">Not a well-formed .ico within the size limit.</exception>
-    public static IReadOnlyList<int> Validate(ReadOnlySpan<byte> data)
+    public static IReadOnlyList<int> Validate(ReadOnlySpan<byte> data) => ReadEntries(data).Select(e => e.Width).ToArray();
+
+    /// <summary>
+    /// A one-frame .ico with the frame that suits <paramref name="pixels"/>: the smallest frame at least that large,
+    /// otherwise the largest one (equal sizes: the higher colour depth). For display only; the stored file is never
+    /// changed. WinUI decodes only the 16 px frame of an .ico with PNG-encoded frames and scales it up, but decodes a
+    /// one-frame .ico at its own size for PNG and BMP frames alike.
+    /// </summary>
+    /// <exception cref="InvalidIconException">Not a well-formed .ico within the size limit.</exception>
+    public static byte[] SelectFrame(ReadOnlySpan<byte> data, int pixels)
+    {
+        var entries = ReadEntries(data);
+        var best = entries
+            .OrderBy(e => e.Width >= pixels ? 0 : 1)
+            .ThenBy(e => e.Width >= pixels ? e.Width : -e.Width)
+            .ThenByDescending(e => e.BitCount)
+            .First();
+
+        var result = new byte[6 + 16 + best.Length];
+        BinaryPrimitives.WriteUInt16LittleEndian(result.AsSpan(2), 1);
+        BinaryPrimitives.WriteUInt16LittleEndian(result.AsSpan(4), 1);
+        data.Slice(best.EntryOffset, 12).CopyTo(result.AsSpan(6));
+        BinaryPrimitives.WriteUInt32LittleEndian(result.AsSpan(6 + 12), 6 + 16);
+        data.Slice(best.Offset, best.Length).CopyTo(result.AsSpan(6 + 16));
+        return result;
+    }
+
+    private static List<IconEntry> ReadEntries(ReadOnlySpan<byte> data)
     {
         if (data.Length < 6 + 16 || data.Length > MaxBytes
             || BinaryPrimitives.ReadUInt16LittleEndian(data) != 0
@@ -48,10 +75,11 @@ public static class IcoFile
             throw new InvalidIconException();
         }
 
-        var sizes = new List<int>();
+        var entries = new List<IconEntry>();
         for (int i = 0; i < count; i++)
         {
-            var entry = data.Slice(6 + (16 * i), 16);
+            int entryOffset = 6 + (16 * i);
+            var entry = data.Slice(entryOffset, 16);
             int width = entry[0] == 0 ? 256 : entry[0];
             uint length = BinaryPrimitives.ReadUInt32LittleEndian(entry[8..]);
             uint offset = BinaryPrimitives.ReadUInt32LittleEndian(entry[12..]);
@@ -68,11 +96,13 @@ public static class IcoFile
                 throw new InvalidIconException();
             }
 
-            sizes.Add(width);
+            entries.Add(new IconEntry(width, BinaryPrimitives.ReadUInt16LittleEndian(entry[6..]), entryOffset, (int)offset, (int)length));
         }
 
-        return sizes;
+        return entries;
     }
+
+    private readonly record struct IconEntry(int Width, int BitCount, int EntryOffset, int Offset, int Length);
 
     /// <summary>Packs PNG frames (one per size) into an .ico (PNG-compressed entries, Windows Vista and later).</summary>
     public static byte[] Pack(IReadOnlyList<(int Size, byte[] Png)> frames)

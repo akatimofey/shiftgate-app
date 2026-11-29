@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using ChromeUrlRouter.Windows.Localization;
 using ChromeUrlRouter.Windows.Routing;
 using ChromeUrlRouter.Windows.Settings;
+using ChromeUrlRouter.Windows.Shell;
 using Microsoft.UI;
 using Microsoft.UI.Text;
 using Microsoft.UI.Windowing;
@@ -32,6 +33,7 @@ internal sealed partial class ChooserWindow : Window
     private readonly AppSettings settings;
     private readonly string language;
     private readonly Action<ChooserDecision?> onDone;
+    private readonly ImportedIconSource icons;
     private CheckBox? remember;
     private Control? initialFocus;
     private FrameworkElement? standardBody;
@@ -40,9 +42,10 @@ internal sealed partial class ChooserWindow : Window
     private double width;
     private double height;
 
-    public ChooserWindow(ChooserModel model, AppSettings settings, string language, Action<ChooserDecision?> onDone)
+    public ChooserWindow(ChooserModel model, AppSettings settings, string language, ImportedIconSource icons, Action<ChooserDecision?> onDone)
     {
         this.model = model;
+        this.icons = icons;
         this.settings = settings;
         this.language = language;
         this.onDone = onDone;
@@ -385,7 +388,15 @@ internal sealed partial class ChooserWindow : Window
         return button;
     }
 
-    private static Border Swatch(ChooserItem item, double size, double radius, double fontSize) => new()
+    /// <summary>The colour square; an imported profile icon replaces it after the window is shown (never delays it).</summary>
+    private Border Swatch(ChooserItem item, double size, double radius, double fontSize)
+    {
+        var swatch = ColorSwatch(item, size, radius, fontSize);
+        ProfileIcons.Attach(swatch, icons, item.Id, size);
+        return swatch;
+    }
+
+    private static Border ColorSwatch(ChooserItem item, double size, double radius, double fontSize) => new()
     {
         Width = size,
         Height = size,
