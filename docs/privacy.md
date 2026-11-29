@@ -47,7 +47,7 @@ If you turn on **Remove sensitive URL data** and choose to sanitize existing lin
 
 ### Limits
 
-DPAPI does not protect against programs running under your Windows account or against administrators. History combines links of several profiles in one folder of your Windows account, which weakens the separation between profiles compared to keeping it off. The footer of the History page summarizes retention as "Kept for 12 months"; the exceptions above apply.
+DPAPI does not protect against programs running under your Windows account or against administrators. History combines links of several profiles in one folder of your Windows account, which weakens the separation between profiles compared to keeping it off. The footer of the Link history page says "Readable links kept for 12 months"; files that cannot be read are covered above.
 
 ## Limits of browser environment separation
 
