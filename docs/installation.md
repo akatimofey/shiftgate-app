@@ -8,7 +8,7 @@
 
 ## Install
 
-1. Download `ShiftGate-<version>-x64.msi` and `SHA256SUMS.txt` from the [Releases](https://github.com/OWNER/REPOSITORY/releases) page.
+1. Download `ShiftGate-<version>-x64.msi` and `SHA256SUMS.txt` from the [Releases](https://github.com/akatimofey/shiftgate-app/releases) page.
 2. Verify the file:
    ```powershell
    (Get-FileHash .\ShiftGate-<version>-x64.msi -Algorithm SHA256).Hash

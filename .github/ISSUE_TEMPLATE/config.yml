@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability (private)
-    url: https://github.com/OWNER/REPOSITORY/security/advisories/new
+    url: https://github.com/akatimofey/shiftgate-app/security/advisories/new
     about: Please do not report security problems in public issues.
   - name: Questions and help
-    url: https://github.com/OWNER/REPOSITORY/discussions
+    url: https://github.com/akatimofey/shiftgate-app/discussions
     about: Ask in Discussions (Q&A).
