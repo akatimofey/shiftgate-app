@@ -15,7 +15,7 @@
 
     <!-- SemVer (docs/RELEASING.md). VersionSuffix: dev, alpha.N, beta.N, rc.N (N 1..99) or empty for a stable release. -->
     <VersionPrefix>0.8.0</VersionPrefix>
-    <VersionSuffix>alpha.1</VersionSuffix>
+    <VersionSuffix>alpha.2</VersionSuffix>
     <!-- Public product name (ShiftGate, 26.11.2026). Internal names (namespaces, ChromeURLRouter.exe, ProgID, data
          folder, mutexes, DPAPI entropy, registry keys) stay: legacy compatibility contract, ROADMAP post-release. -->
     <Product>ShiftGate</Product>

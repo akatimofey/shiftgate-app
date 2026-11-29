@@ -4,7 +4,11 @@ All notable changes to ShiftGate are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
-Repository and documentation only; the application is unchanged.
+Planned as 0.8.0-alpha.2.
+
+### Fixed
+- An imported profile icon looked blurred in Edit profile: WinUI shows only the 16 px frame of an .ico with PNG-encoded frames, so ShiftGate now shows the frame that fits the display size and scaling. The imported file is stored unchanged.
+- After saving a new profile icon or choosing Use generated icon, ShiftGate asks Windows to refresh the icon file and that profile's own shortcuts (desktop, Start menu, taskbar pin), which could keep showing the previous image. Icon paths, shortcuts and taskbar identities stay the same; no global icon cache reset. The Windows integration status is refreshed after Save.
 
 ### Added
 - Continuous integration on Windows for pull requests and `main`: locked restore, Release build with warnings as errors, unit and integration tests.
@@ -12,6 +16,7 @@ Repository and documentation only; the application is unchanged.
 - Tests for the ownership boundaries of Clear history with named profile IDs.
 
 ### Changed
+- An imported profile icon is shown in Browser profiles, the Standard and Minimal chooser and the Test a link result; profiles with a generated icon keep the colour square with the initial. Icons load in the background, so the chooser never waits for them.
 - CONTRIBUTING describes the GitHub Flow workflow and the Developer Certificate of Origin sign-off.
 - Code of Conduct reports go through GitHub's Report content to the repository admins.
 - RELEASING lists the checks required before a stable release, starting with the rollback of a cancelled installation.

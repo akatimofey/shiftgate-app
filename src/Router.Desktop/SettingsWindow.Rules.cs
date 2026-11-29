@@ -86,6 +86,10 @@ internal sealed partial class SettingsWindow
             {
                 why += " · " + T(UiKey.ViaSafeLinks);
             }
+
+            // The colour square first; a profile with an imported icon shows it (loaded off the UI thread).
+            ProfileIcons.Cancel(swatch);
+            swatch.Child = initial;
             (swatch.Background, initial.Text, title.Text, detail.Text) = e.Kind switch
             {
                 RouteExplanationKind.Empty => (Ui.Res("ControlStrokeColorDefaultBrush"), string.Empty, T(UiKey.TestEmptyTitle), T(UiKey.TestEmptyDetail)),
@@ -94,6 +98,10 @@ internal sealed partial class SettingsWindow
                 RouteExplanationKind.Profile => (Ui.ColorBrush(e.Profile!.Color), Ui.InitialOf(e.Profile.Name), T(UiKey.TestOpensIn, ("name", e.Profile.Name)), why),
                 _ => (Ui.Res("AccentFillColorDefaultBrush"), "?", T(UiKey.TestAskTitle), e.Profile is { Archived: true } ? why + " · " + T(UiKey.TestArchived, ("name", e.Profile.Name)) : why),
             };
+            if (e.Kind == RouteExplanationKind.Profile)
+            {
+                ProfileIcons.Attach(swatch, IconSource, e.Profile!.Id, 28);
+            }
         }
 
         box.TextChanged += (_, _) =>

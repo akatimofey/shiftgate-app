@@ -17,6 +17,7 @@ public sealed class WindowsIntegrationServiceTests : IDisposable
     private readonly TempFolder folder = new();
     private readonly ScriptedLocator windows = new();
     private readonly CapturingStarter starter = new();
+    private readonly CapturingNotifier notifier = new();
     private readonly ManualTime time = new(new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero));
 
     public WindowsIntegrationServiceTests()
@@ -62,7 +63,8 @@ public sealed class WindowsIntegrationServiceTests : IDisposable
         policy ?? new AllowPolicy(),
         new ProfileIsolationGuard(_ => null),
         starter,
-        time);
+        time,
+        notifier);
 
     private void GiveIcon() => Icons.SaveGenerated(ClientId, [(16, [.. PngHeader, .. new byte[40]]), (256, [.. PngHeader, .. new byte[40]])]);
 
@@ -241,6 +243,47 @@ public sealed class WindowsIntegrationServiceTests : IDisposable
         Assert.Empty(Directory.GetFiles(Programs));
         Assert.Single(Directory.GetFiles(Pins));
         Assert.True(Directory.Exists(Path.Combine(folder.Path, "Local")));
+    }
+
+    [Fact]
+    public void ChangedIconIsReportedForTheIconFileAndOnlyThisProfilesShortcuts()
+    {
+        GiveIcon();
+        string own = "--user-data-dir=\"" + DataDir + "\"";
+        string desktop = Path.Combine(Desktop, "Chrome Client Alpha.lnk");
+        string start = Path.Combine(Programs, "Chrome Client Alpha.lnk");
+        string pinned = Path.Combine(Pins, "Chrome Client Alpha.lnk");
+        foreach (string link in new[] { desktop, start, pinned })
+        {
+            new ShellLinkFile().Write(link, new ShortcutSpec(Chrome, own, Environment.SystemDirectory, Icons.PathFor(ClientId), "x", Identity));
+        }
+
+        string otherData = Resolver.Resolve(OtherId);
+        new ShellLinkFile().Write(Path.Combine(Desktop, "Chrome Other.lnk"), new ShortcutSpec(Chrome, "--user-data-dir=\"" + otherData + "\"", Environment.SystemDirectory, Icons.PathFor(OtherId), "x", "Chrome.Other"));
+        var before = Directory.GetFiles(folder.Path, "*.lnk", SearchOption.AllDirectories).ToDictionary(f => f, File.ReadAllBytes);
+
+        var reported = Service().NotifyIconChanged(Client());
+
+        var call = Assert.Single(notifier.Calls);
+        Assert.Equal(Icons.PathFor(ClientId), call.Icon);
+        Assert.Equal(new[] { desktop, start, pinned }.Order(), call.Shortcuts.Order());
+        Assert.Equal(call.Shortcuts, reported);
+        Assert.All(before, f => Assert.Equal(f.Value, File.ReadAllBytes(f.Key)));
+    }
+
+    [Fact]
+    public void NothingIsReportedForPersonalOrWithoutAnIcon()
+    {
+        Assert.Empty(Service().NotifyIconChanged(new BrowserProfile("Personal", "Personal", "#375C41", false)));
+        Assert.Empty(Service().NotifyIconChanged(Client()));
+        Assert.Empty(notifier.Calls);
+    }
+
+    private sealed class CapturingNotifier : IShellIconNotifier
+    {
+        public List<(string Icon, IReadOnlyList<string> Shortcuts)> Calls { get; } = [];
+
+        public void IconChanged(string iconPath, IReadOnlyList<string> shortcuts) => Calls.Add((iconPath, shortcuts));
     }
 
     private static ChromeWindowResult Found(string identity, DateTime? started = null) => new(WindowSearchStatus.Found, 4242, started ?? DateTime.UtcNow, identity);

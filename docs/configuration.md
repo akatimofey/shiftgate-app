@@ -36,6 +36,8 @@ Links wrapped by Outlook or Teams Safe Links are routed by the address inside th
 
 For each profile ShiftGate can create desktop and Start menu shortcuts and an icon. The shortcut carries the taskbar identity that Chrome actually uses for that profile's window, read from a running window, so each profile groups and pins separately. Pin with the standard Windows taskbar menu; ShiftGate does not modify the taskbar.
 
+**Profile icon.** Every profile except Personal has an icon, set in Browser profiles → Edit: generated from the profile colour and initials, or an `.ico` file you import (PNG- or BMP-encoded frames, up to 1 MB). The imported file is copied unchanged to `%LOCALAPPDATA%\ChromeURLRouter\icons`. Shortcuts use the icon. An imported icon is also shown in Browser profiles, the chooser (Standard and Minimal) and the Test a link result, at the frame that fits the display size and scaling; profiles with a generated icon show their colour square with the initial there, as does any icon that cannot be read. **Use generated icon** switches back. After you save a new icon, ShiftGate asks Windows to refresh the icon of that profile's shortcuts; the shortcuts and the icon path stay the same. Chrome windows that are not started from a pinned shortcut show Chrome's own icon.
+
 ## Link History
 
 Off by default. When on, each opened link is stored per profile, encrypted for your Windows account. Retention: 12 months (default) or until the profile is removed; it applies to history files that ShiftGate can read and validate. **Remove sensitive URL data** (on by default for new installations) stores links without query, fragment and credentials; Safe Links then store only the destination domain.

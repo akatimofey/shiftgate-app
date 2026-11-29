@@ -68,6 +68,7 @@ internal sealed partial class SettingsWindow
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var swatch = Ui.Swatch(profile.Color, Ui.InitialOf(profile.Name), 40, 8, 17);
+        ProfileIcons.Attach(swatch, IconSource, profile.Id, 40);
         swatch.Opacity = profile.Archived ? 0.7 : 1;
         top.Children.Add(swatch);
         var names = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
@@ -355,15 +356,24 @@ internal sealed partial class SettingsWindow
         iconError.Foreground = Ui.Res("SystemFillColorCriticalBrush");
         iconError.Visibility = Visibility.Collapsed;
         string Initials() => ProfileInitials.Clean(initialsBox.Text) is { Length: > 0 } chosen ? chosen : ProfileInitials.Default(name.Text);
+        string? previewFile = null;
         void UpdatePreview()
         {
             if (mode == IconOrigin.Imported)
             {
+                // The frame for the real pixel size; the whole .ico in a BitmapImage shows its 16 px frame scaled up.
                 string file = pendingImport ?? icons.PathFor(existing!.Id);
-                preview.Child = new Image { Width = 64, Height = 64, Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(new Uri(file)) { DecodePixelWidth = 128 } };
+                if (file != previewFile)
+                {
+                    previewFile = file;
+                    preview.Child = null;
+                    ProfileIcons.AttachFile(preview, file, 64, () => preview.Child = IconRenderer.Build(selectedColor, Initials(), 64));
+                }
             }
             else
             {
+                previewFile = null;
+                ProfileIcons.Cancel(preview);
                 preview.Child = IconRenderer.Build(selectedColor, Initials(), 64);
             }
 
@@ -397,6 +407,7 @@ internal sealed partial class SettingsWindow
 
                 IcoFile.Validate(await File.ReadAllBytesAsync(picked.Path));
                 pendingImport = picked.Path;
+                previewFile = null;
                 mode = IconOrigin.Imported;
                 iconError.Visibility = Visibility.Collapsed;
             }
@@ -521,5 +532,24 @@ internal sealed partial class SettingsWindow
         {
             ShowToast(T(UiKey.ToastIconFailed), InfoBarSeverity.Error, offerUndo: false);
         }
+
+        // The new icon shows at once in ShiftGate; Windows is told that the icon file and this profile's shortcuts
+        // changed (paths stay, shortcuts are not rewritten); the integration status is computed again.
+        ProfileIcons.Invalidate(profileId);
+        InvalidateIntegration(profileId);
+        var service = Integration;
+        try
+        {
+            if (configStore.Load().Configuration.FindProfile(profileId) is { } profile)
+            {
+                await Task.Run(() => service.NotifyIconChanged(profile));
+            }
+        }
+        catch (Exception ex) when (ex is ConfigException or IOException or UnauthorizedAccessException or ArgumentException or System.Runtime.InteropServices.COMException)
+        {
+            // Only a cache refresh: the icon itself is saved.
+        }
+
+        RenderPage();
     }
 }
