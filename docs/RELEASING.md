@@ -30,6 +30,12 @@ A version number is never reused for different content once an MSI with it has b
    - `ShiftGate-<SemVer>-x64.spdx.json`, an SPDX 2.3 SBOM of the MSI, ShiftGate and the shipped third-party packages.
 4. Acceptance on a disposable Windows machine before publishing (install, upgrade from the previous release, repair, uninstall, downgrade refusal).
 
+## Before a stable release
+
+A release without a prerelease suffix is published only after the acceptance above and every check below have passed on a disposable Windows machine, with the exact MSI that will be published. A check that could not be carried out counts as not passed, and the release notes say so.
+
+- **Rollback of a cancelled installation.** Cancelling Setup while the installation is in progress rolls it back completely: no program files, shortcuts or registration are left, user data and Chrome profile folders are unchanged, and a new installation afterwards succeeds. Not verified for 0.8.0-alpha.1: in three attempts the installation finished before Cancel could be pressed.
+
 ## Publishing on GitHub
 
 Releases are published by hand; CI never publishes.
