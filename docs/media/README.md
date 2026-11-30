@@ -18,6 +18,10 @@ This folder holds the screenshots and animations used by the README files. They 
 | `taskbar-management.png` | A profile's Windows integration section and the taskbar with separate profile groups | Screenshots |
 | `link-history.png` | Link history page with synthetic entries | Screenshots |
 
+## Routing diagram
+
+`shiftgate-routing-flow.en.svg`, `shiftgate-routing-flow.uk.svg` and `shiftgate-routing-flow.ru.svg` illustrate How it works in `README.md`, `README.uk.md` and `README.ru.md`. They are hand-written, self-contained SVG files: CSS animation inside the file, no scripts, external fonts, images or stylesheets; with reduced motion turned on, a static version is shown. The three files are identical except for their visible text, title and description, so change graphics, geometry or timing in all three at once. The ShiftGate mark uses the geometry of [`assets/branding/shiftgate.svg`](../../assets/branding/shiftgate.svg). The apps on the source card are examples: ShiftGate picks the profile from the link's domain, the rules or the user's choice, never from the app.
+
 ## Test environment
 
 - Windows 11 x64 VM, English UI, display 1920 × 1080 at **100 % scaling**, a plain wallpaper, no other apps or notifications (turn on Do not disturb). Hide the clock area if it shows anything personal.

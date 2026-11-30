@@ -49,14 +49,7 @@ If you work for several clients, or keep work and personal browsing apart, you p
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A["Link clicked in Outlook,<br>Teams, Slack, a PDF..."] --> B["Windows default browser:<br>ShiftGate"]
-    B --> C{"Rule for<br>this domain?"}
-    C -- yes --> D["Chrome opens the link<br>in the matching profile"]
-    C -- no --> E["Chooser"]
-    E -- "open once or pin a rule" --> D
-```
+![Animated diagram of ShiftGate link routing: a link from any app reaches ShiftGate, the default browser for HTTP and HTTPS. If a rule matches the link's domain, Chrome opens it in that profile automatically (example: Work); otherwise the chooser asks, once or always (example: Client).](docs/media/shiftgate-routing-flow.en.svg)
 
 1. **You choose ShiftGate as the default browser** for HTTP and HTTPS in Windows Settings. ShiftGate never changes that setting itself.
 2. **Windows hands each link to ShiftGate.** It validates the link (HTTP/HTTPS only) and looks up the host in your rules.
